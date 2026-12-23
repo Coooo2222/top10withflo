@@ -1,0 +1,3210 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Top10 مع فلو — لعبة الترتيب التفاعلية</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-dark: #070b14;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: "Cairo", system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(251, 191, 36, 0.12), transparent 36%),
+        radial-gradient(circle at 85% 15%, rgba(56, 189, 248, 0.12), transparent 40%),
+        radial-gradient(circle at 50% 95%, rgba(16, 185, 129, 0.08), transparent 42%),
+        var(--bg-dark);
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    .flip-scene {
+      perspective: 1100px;
+    }
+
+    .flip-card {
+      position: relative;
+      width: 100%;
+      min-height: 126px;
+      transform-style: preserve-3d;
+      transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .flip-card.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .flip-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 1rem;
+    }
+
+    .flip-back {
+      transform: rotateY(180deg);
+    }
+
+    @keyframes wrongShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-9px); }
+      40% { transform: translateX(9px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+
+    .shake-wrong {
+      animation: wrongShake 0.42s ease-in-out;
+      border-color: rgba(244, 63, 94, 0.92) !important;
+      box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.28) !important;
+    }
+
+    /* Full-screen Game Intro Overlay */
+    #intro-overlay {
+      transition: none;
+      contain: strict;
+    }
+
+    #intro-overlay.is-dismissed {
+      display: none !important;
+      opacity: 0 !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+
+    .perf-card {
+      contain: layout style paint;
+      content-visibility: auto;
+      contain-intrinsic-size: 0 210px;
+    }
+
+    @keyframes introFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+
+    .intro-badge-float {
+      animation: introFloat 3.4s ease-in-out infinite;
+      will-change: transform;
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.55); }
+  </style>
+</head>
+<body class="selection:bg-amber-400 selection:text-slate-950">
+  <!-- Full-Screen Intro / Splash Overlay (مقدمة اللعبة) -->
+  <div id="intro-overlay" role="dialog" aria-modal="true" aria-labelledby="intro-title" tabindex="-1" class="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-5 bg-slate-950/95 backdrop-blur-2xl overflow-y-auto">
+    <div id="intro-card" class="relative w-full max-w-3xl my-auto rounded-[2rem] bg-gradient-to-b from-slate-900/95 to-slate-950/95 border border-white/15 p-5 sm:p-8 text-center space-y-5 shadow-2xl overflow-hidden">
+      <button
+        id="intro-close-btn"
+        type="button"
+        aria-label="إغلاق المقدمة"
+        onclick="dismissIntroOverlay()"
+        class="absolute top-4 left-4 z-10 w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 font-black text-sm flex items-center justify-center transition"
+      >✕</button>
+      <div class="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-80 h-80 rounded-full bg-amber-400/15 blur-3xl"></div>
+      <div class="pointer-events-none absolute -bottom-24 right-10 w-64 h-64 rounded-full bg-sky-400/10 blur-3xl"></div>
+
+      <div class="relative space-y-4">
+        <div class="flex flex-col items-center gap-2.5">
+          <div class="intro-badge-float w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-gradient-to-br from-amber-300 via-amber-400 to-orange-500 text-slate-950 font-black text-3xl sm:text-4xl flex items-center justify-center shadow-xl shadow-amber-500/25">
+            10
+          </div>
+          <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-400/15 border border-amber-300/30 text-amber-200 text-xs font-bold">
+            55 قائمة مرتبة • 550 إجابة • فردي وأونلاين
+          </div>
+          <h1 id="intro-title" class="text-3xl sm:text-5xl font-black tracking-tight text-white">
+            Top10 مع فلو
+          </h1>
+          <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+            <button
+              id="intro-follow-btn"
+              type="button"
+              onclick="handleFollowAction(event)"
+              class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gradient-to-r from-rose-500/20 via-amber-400/20 to-sky-500/20 hover:from-rose-500/30 hover:to-sky-500/30 border border-white/20 text-white text-xs sm:text-sm font-black transition"
+            >
+              <span>فلو</span>
+            </button>
+            <button
+              type="button"
+              onclick="copyFollowHandle()"
+              class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/10 text-slate-200 text-xs font-bold transition"
+            >
+              نسخ العبارة
+            </button>
+          </div>
+        </div>
+
+        <!-- Concise Intro Explanation (شرح اللعبة) -->
+        <div class="rounded-2xl bg-slate-950/75 border border-white/10 p-3.5 sm:p-4 text-right space-y-1">
+          <div class="text-xs sm:text-sm font-black text-amber-300">شرح اللعبة</div>
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            خمّن المراكز العشرة (1–10) لقلب البطاقات ثلاثية الأبعاد. تدعم المطابقة الذكية العربية والإنجليزية والمعرب (مثل «ذا قود فاذر» و«بريكنق باد»)، مع تلميحات ومحاولات قابلة للضبط وشريط «هل تقصد:» الفوري بدون أي حرق.
+          </p>
+        </div>
+
+        <!-- Primary Mode Choices Inside Intro -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button
+            id="intro-solo-btn"
+            type="button"
+            onclick="enterIntroSolo()"
+            class="px-5 py-3.5 rounded-2xl bg-gradient-to-br from-amber-300 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-slate-950 font-black text-sm sm:text-base shadow-lg shadow-amber-500/25 transition text-right"
+          >
+            <div>لعب وحدك</div>
+            <div class="text-[11px] font-bold text-slate-900/80">تحدي فردي ودليل القوائم</div>
+          </button>
+          <button
+            id="intro-online-btn"
+            type="button"
+            onclick="enterIntroOnline()"
+            class="px-5 py-3.5 rounded-2xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-sky-100 font-black text-sm sm:text-base transition text-right"
+          >
+            <div>لعب أونلاين</div>
+            <div class="text-[11px] font-bold text-sky-200/80">عشوائي أو رومات خاصة</div>
+          </button>
+        </div>
+
+        <!-- Two Compact Side-by-Side Feedback Boxes Inside Intro -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-right">
+          <button
+            id="intro-suggestion-btn"
+            type="button"
+            onclick="openFeedbackFromIntro('suggestion')"
+            class="rounded-2xl bg-sky-500/10 hover:bg-sky-500/20 border border-sky-400/30 p-3.5 transition flex items-center justify-between gap-3"
+          >
+            <div>
+              <div class="text-sm font-black text-sky-100">صندوق الاقتراحات</div>
+              <div class="text-[11px] text-sky-200/75">اقترح قائمة جديدة أو مرادفات للمالك.</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-xl bg-sky-500/20 text-sky-200 text-xs font-black shrink-0">إرسال</span>
+          </button>
+          <button
+            id="intro-complaint-btn"
+            type="button"
+            onclick="openFeedbackFromIntro('complaint')"
+            class="rounded-2xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-400/30 p-3.5 transition flex items-center justify-between gap-3"
+          >
+            <div>
+              <div class="text-sm font-black text-rose-100">صندوق الشكاوى</div>
+              <div class="text-[11px] text-rose-200/75">أبلغ عن ترتيب أو مطابقة لصندوق المالك.</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-xl bg-rose-500/20 text-rose-200 text-xs font-black shrink-0">إرسال</span>
+          </button>
+        </div>
+
+        <div class="pt-1 flex flex-col sm:flex-row items-center justify-center gap-3 text-xs text-slate-400">
+          <button
+            id="intro-enter-btn"
+            type="button"
+            onclick="dismissIntroOverlay()"
+            class="px-4 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 font-bold text-amber-300 transition"
+          >
+            دخول / تخطي إلى اللعبة
+          </button>
+          <span class="hidden sm:inline text-slate-600">•</span>
+          <span>
+            اضغط <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">Enter</kbd> أو <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">Esc</kbd>
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div id="toast-container" class="fixed top-4 left-4 z-[90] flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- Top Status & Action Bar -->
+  <header class="sticky top-0 z-40 backdrop-blur-xl bg-slate-950/85 border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <button type="button" onclick="navigateTo('home')" class="flex items-center gap-3 text-right group">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-300 via-amber-400 to-orange-500 text-slate-950 font-black text-xl flex items-center justify-center shadow-lg shadow-amber-500/20 group-hover:scale-105 transition">
+          10
+        </div>
+        <div>
+          <div class="text-lg sm:text-xl font-black tracking-tight text-white flex items-center gap-2">
+            <span>Top10 مع فلو</span>
+          </div>
+          <div class="text-[11px] text-slate-400">موسوعة الترتيب التفاعلية</div>
+        </div>
+      </button>
+
+      <!-- Live Status Counters -->
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <div class="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-1.5">
+          <span class="text-slate-400">القوائم الفعالة:</span>
+          <span id="statusActiveLists" class="font-black text-amber-300">0</span>
+        </div>
+        <div class="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-1.5">
+          <span class="text-slate-400">إجمالي العناصر:</span>
+          <span id="statusTotalItems" class="font-black text-sky-300">0</span>
+        </div>
+        <div id="statusDraftsBadge" class="hidden px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-200 font-bold">
+          مسودات: <span id="statusDraftsCount">0</span>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav aria-label="التنقل الرئيسي" class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <button id="nav-home-btn" type="button" onclick="navigateTo('home')" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-white text-xs font-bold transition">
+          الرئيسية
+        </button>
+        <button id="nav-play-btn" type="button" onclick="navigateTo('play')" class="px-3 py-1.5 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-300/35 text-amber-200 text-xs font-bold transition">
+          اللعب
+        </button>
+        <button id="nav-online-btn" type="button" onclick="navigateTo('online')" class="px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-200 text-xs font-bold transition">
+          أونلاين
+        </button>
+        <button
+          id="header-follow-btn"
+          type="button"
+          onclick="handleFollowAction(event)"
+          class="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/35 text-rose-100 text-xs font-black transition inline-flex items-center gap-1.5"
+        >
+          <span>فلو</span>
+        </button>
+        <button id="nav-complaints-btn" type="button" onclick="navigateTo('complaint')" class="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/35 text-rose-200 text-xs font-bold transition">
+          الشكاوى
+        </button>
+        <button id="nav-suggestions-btn" type="button" onclick="navigateTo('suggestion')" class="px-3 py-1.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/35 text-indigo-200 text-xs font-bold transition">
+          الاقتراحات
+        </button>
+        <button type="button" onclick="repairLists(true)" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-200 text-xs font-bold transition">
+          إصلاح القوائم
+        </button>
+        <button id="nav-owner-btn" type="button" onclick="navigateTo('owner')" class="relative px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black transition shadow-md shadow-amber-400/20">
+          وضع المالك
+          <span id="ownerInboxBadge" class="hidden -top-1.5 -left-1.5 absolute px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 py-6 space-y-6">
+    <!-- Self-check Diagnostic Banner -->
+    <div id="diagnostic-banner" class="hidden p-3.5 rounded-2xl bg-rose-500/15 border border-rose-400/40 text-rose-200 text-sm flex items-center justify-between gap-3">
+      <span id="diagnostic-text"></span>
+      <button type="button" onclick="repairLists(true)" class="px-3 py-1 rounded-xl bg-rose-500 text-white text-xs font-bold shrink-0">إصلاح الآن</button>
+    </div>
+
+    <!-- ==================== HOME & DIRECTORY SCREEN ==================== -->
+    <section id="screen-home" class="space-y-6">
+      <div class="rounded-3xl bg-slate-900/75 border border-white/10 p-5 sm:p-8 backdrop-blur-xl shadow-2xl">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+          <div class="space-y-2 max-w-2xl">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-300/30 text-amber-200 text-xs font-bold">
+              55 قائمة مرتبة • 550 إجابة • مطابقة ذكية بالعربي والإنجليزي والمعرب
+            </div>
+            <h2 class="text-2xl sm:text-4xl font-black text-white leading-tight">
+              اختبر ذاكرتك في <span class="text-amber-300">Top10 مع فلو</span>
+            </h2>
+            <p class="text-sm sm:text-base text-slate-300 leading-relaxed">
+              اختر نمط اللعب مباشرة من البداية: تحدَّ نفسك في اللعب الفردي أو ادخل منافسات الأونلاين العشوائية والغرف الخاصة.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 shrink-0 w-full lg:w-auto">
+            <button type="button" onclick="startSoloMode()" class="px-6 py-4 rounded-2xl bg-gradient-to-br from-amber-300 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-slate-950 font-black text-base shadow-lg shadow-amber-500/25 transition text-right">
+              <div>لعب وحدك</div>
+              <div class="text-[11px] font-bold text-slate-900/80">تحدي فردي للقوائم 55</div>
+            </button>
+            <button type="button" onclick="openOnlineSection()" class="px-6 py-4 rounded-2xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-sky-100 font-black text-base transition text-right">
+              <div>لعب أونلاين</div>
+              <div class="text-[11px] font-bold text-sky-200/80">عشوائي أو رومات خاصة</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI Row -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-6 border-t border-white/10">
+          <div class="rounded-2xl bg-white/5 p-3.5 border border-white/10">
+            <div class="text-xs text-slate-400">القوائم الفعالة</div>
+            <div id="kpiActiveLists" class="text-2xl font-black text-amber-300 mt-0.5">0</div>
+          </div>
+          <div class="rounded-2xl bg-white/5 p-3.5 border border-white/10">
+            <div class="text-xs text-slate-400">إجمالي العناصر</div>
+            <div id="kpiTotalItems" class="text-2xl font-black text-sky-300 mt-0.5">0</div>
+          </div>
+          <div class="rounded-2xl bg-white/5 p-3.5 border border-white/10">
+            <div class="text-xs text-slate-400">القوائم المكتملة</div>
+            <div id="kpiCompletedLists" class="text-2xl font-black text-emerald-300 mt-0.5">0</div>
+          </div>
+          <div class="rounded-2xl bg-white/5 p-3.5 border border-white/10">
+            <div class="text-xs text-slate-400">إجمالي النجوم المكتشفة</div>
+            <div id="kpiDiscoveredStars" class="text-2xl font-black text-purple-300 mt-0.5">0</div>
+          </div>
+        </div>
+
+        <!-- Featured Lists -->
+        <div class="mt-6 pt-6 border-t border-white/10 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-base sm:text-lg font-black text-white">قوائم مختارة للبدء الفوري</h3>
+            <button type="button" onclick="scrollToDirectory()" class="text-xs font-bold text-amber-300 hover:underline">الانتقال إلى الدليل ↓</button>
+          </div>
+          <div id="featured-lists-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+        </div>
+      </div>
+
+      <!-- Dedicated Online Section -->
+      <div id="online-section" class="rounded-3xl bg-slate-900/75 border border-sky-400/25 p-5 sm:p-6 backdrop-blur-xl space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-black text-sky-200">أونلاين</h2>
+            <p class="text-xs sm:text-sm text-slate-400">منافسة عشوائية سريعة أو إنشاء/الانضمام إلى غرفة خاصة بجولة متزامنة.</p>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" id="online-tab-random" onclick="switchOnlineTab('random')" class="px-4 py-2 rounded-xl bg-sky-400 text-slate-950 text-xs sm:text-sm font-black">عشوائي</button>
+            <button type="button" id="online-tab-rooms" onclick="switchOnlineTab('rooms')" class="px-4 py-2 rounded-xl bg-white/10 text-slate-200 text-xs sm:text-sm font-bold">رومات</button>
+          </div>
+        </div>
+
+        <div id="online-panel-random" class="rounded-2xl bg-slate-950/75 border border-white/10 p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="text-sm font-black text-white">بحث عشوائي عن منافس</div>
+              <div id="online-match-status" class="text-xs text-slate-400">جاهز لبدء البحث في قوائم Top10 مع فلو.</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="online-match-timer" class="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-black text-amber-300">00s</span>
+              <button type="button" id="btn-toggle-matchmaking" onclick="toggleRandomMatchmaking()" class="px-4 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 text-xs font-black">بدء البحث</button>
+              <button type="button" id="btn-start-random-round" onclick="startOnlineRound('عشوائي')" class="hidden px-4 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-black">بدء الجولة المتزامنة</button>
+            </div>
+          </div>
+          <div id="online-opponent-card" class="hidden rounded-2xl bg-emerald-500/10 border border-emerald-400/30 p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="font-black text-emerald-200">المنافس: <span id="online-opponent-name"></span></span>
+            <span class="text-slate-300">القائمة المتزامنة: <span id="online-random-list-title" class="text-amber-300 font-bold"></span></span>
+          </div>
+        </div>
+
+        <div id="online-panel-rooms" class="hidden rounded-2xl bg-slate-950/75 border border-white/10 p-4 sm:p-5 space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="rounded-2xl bg-slate-900/80 border border-white/10 p-3.5 flex items-center justify-between gap-2">
+              <div>
+                <div class="text-sm font-black text-white">إنشاء غرفة جديدة</div>
+                <div class="text-xs text-slate-400">توليد رمز غرفة ومشاركة القائمة مع الأصدقاء.</div>
+              </div>
+              <button type="button" onclick="createOnlineRoom()" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black shrink-0">إنشاء غرفة</button>
+            </div>
+            <div class="rounded-2xl bg-slate-900/80 border border-white/10 p-3.5 flex items-center gap-2">
+              <input id="online-join-code" type="text" maxlength="8" placeholder="أدخل رمز الغرفة" class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-white uppercase" />
+              <button type="button" onclick="joinOnlineRoom()" class="px-4 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 text-xs font-black shrink-0">انضمام</button>
+            </div>
+          </div>
+
+          <div id="online-room-lobby" class="hidden rounded-2xl bg-slate-900/90 border border-sky-400/30 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-sm font-black text-white">
+                رمز الغرفة: <span id="room-code-display" class="text-amber-300"></span>
+                <span class="text-xs text-slate-400 mr-2">• القائمة: <span id="room-list-title" class="text-sky-200"></span></span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="toggleRoomReady()" id="btn-room-ready" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">جاهز</button>
+                <button type="button" onclick="startOnlineRound('غرفة')" class="px-4 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-black">بدء الجولة المتزامنة</button>
+              </div>
+            </div>
+            <div id="room-players-status" class="flex flex-wrap gap-2 text-xs"></div>
+            <div id="room-chat-log" class="max-h-28 overflow-y-auto space-y-1 p-2.5 rounded-xl bg-slate-950/80 border border-white/10 text-xs text-slate-300"></div>
+            <form onsubmit="sendRoomChat(event)" class="flex gap-2">
+              <input id="room-chat-input" type="text" placeholder="اكتب رسالة داخل الغرفة..." class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-white" />
+              <button type="submit" class="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold">إرسال</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Compact Game Guide -->
+      <div class="rounded-3xl bg-slate-900/70 border border-white/10 p-4 sm:p-5 backdrop-blur-xl space-y-2">
+        <h2 class="text-base sm:text-lg font-black text-amber-300">شرح اللعبة</h2>
+        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+          خمّن المراكز العشرة (1–10) في كل قائمة لقلب البطاقات ثلاثية الأبعاد. تدعم المطابقة الذكية العربية والإنجليزية والمعرب (العربيزي)، ويظهر شريط «هل تقصد:» الفوري لتعبئة الخانة دون حرق أو كشف أي بطاقة. تتوفر تلميحات ومحاولات قابلة للضبط، ويمكنك اللعب وحدك أو الدخول في جولات أونلاين عشوائية وغرف متزامنة.
+        </p>
+      </div>
+
+      <!-- Two Compact Side-by-Side Feedback Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <button type="button" onclick="openFeedbackModal('complaint')" class="rounded-2xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-400/30 p-4 text-right transition flex items-center justify-between gap-3">
+          <div>
+            <div class="text-base font-black text-rose-100">صندوق الشكاوى</div>
+            <div class="text-xs text-rose-200/75">إبلاغ سريع عن ترتيب أو مطابقة تصل لصندوق المالك.</div>
+          </div>
+          <span class="px-3 py-1.5 rounded-xl bg-rose-500/20 text-rose-200 text-xs font-black shrink-0">إرسال</span>
+        </button>
+        <button type="button" onclick="openFeedbackModal('suggestion')" class="rounded-2xl bg-sky-500/10 hover:bg-sky-500/20 border border-sky-400/30 p-4 text-right transition flex items-center justify-between gap-3">
+          <div>
+            <div class="text-base font-black text-sky-100">صندوق الاقتراحات</div>
+            <div class="text-xs text-sky-200/75">اقترح قائمة جديدة أو مرادفات لتحويلها لمسودة.</div>
+          </div>
+          <span class="px-3 py-1.5 rounded-xl bg-sky-500/20 text-sky-200 text-xs font-black shrink-0">إرسال</span>
+        </button>
+      </div>
+
+      <!-- Lists Directory -->
+      <div id="lists-directory-section" class="rounded-3xl bg-slate-900/70 border border-white/10 p-4 sm:p-6 backdrop-blur-xl space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-black text-white">دليل القوائم المنظمة</h2>
+            <p class="text-xs sm:text-sm text-slate-400">تصفح القوائم حسب التصنيف أو الحالة أو ابحث بالاسم، واضغط على أي قائمة لبدء الجولة مباشرة.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <input
+              id="list-search-input"
+              type="search"
+              oninput="scheduleListsSearch()"
+              placeholder="ابحث عن قائمة أو موضوع..."
+              class="w-full sm:w-64 px-4 py-2.5 rounded-xl bg-slate-950/80 border border-white/15 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400"
+            />
+            <select
+              id="list-status-filter"
+              onchange="renderListsDirectory()"
+              class="px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-white/15 text-sm text-white focus:outline-none focus:border-amber-400"
+            >
+              <option value="all">كل الحالات</option>
+              <option value="incomplete">غير مكتملة</option>
+              <option value="inprogress">قيد اللعب</option>
+              <option value="completed">مكتملة (10/10)</option>
+            </select>
+            <button type="button" onclick="resetDirectoryFilters()" class="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-xs font-bold text-slate-200">
+              إعادة ضبط
+            </button>
+          </div>
+        </div>
+
+        <div id="category-pills" class="flex flex-wrap gap-2"></div>
+        <div id="lists-directory-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- ==================== GAMEPLAY SCREEN ==================== -->
+    <section id="screen-game" class="hidden space-y-5">
+      <div class="rounded-3xl bg-slate-900/80 border border-white/10 p-4 sm:p-6 backdrop-blur-xl space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="game-category-badge" class="px-2.5 py-0.5 rounded-full bg-amber-400/15 border border-amber-300/30 text-amber-200 text-xs font-bold"></span>
+              <span id="game-draft-badge" class="hidden px-2.5 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-200 text-xs font-bold">وضع اختبار مسودة (غير منشورة)</span>
+            </div>
+            <h2 id="game-list-title" class="text-xl sm:text-3xl font-black text-white"></h2>
+            <p id="game-list-source" class="text-xs text-slate-400"></p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="undoLastReveal()" id="btn-undo" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-xs sm:text-sm font-bold disabled:opacity-40" disabled>تراجع</button>
+            <button type="button" onclick="useHint()" id="btn-hint" class="px-3.5 py-2 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-300/35 text-amber-200 text-xs sm:text-sm font-bold disabled:opacity-40">
+              تلميح (<span id="game-hints-left">3</span>)
+            </button>
+            <button type="button" onclick="restartCurrentRound()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-xs sm:text-sm font-bold">إعادة الجولة</button>
+            <button type="button" onclick="showScreen('home')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs sm:text-sm font-bold">القوائم</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="rounded-2xl bg-slate-950/70 border border-white/10 p-3 text-center">
+            <div class="text-xs text-slate-400">التقدم</div>
+            <div class="text-lg sm:text-2xl font-black text-emerald-300"><span id="game-progress">0</span> / 10</div>
+          </div>
+          <div class="rounded-2xl bg-slate-950/70 border border-white/10 p-3 text-center">
+            <div class="text-xs text-slate-400">المحاولات المتبقية</div>
+            <div id="game-attempts-left" class="text-lg sm:text-2xl font-black text-rose-300">8</div>
+          </div>
+          <div class="rounded-2xl bg-slate-950/70 border border-white/10 p-3 text-center">
+            <div class="text-xs text-slate-400">السلسلة</div>
+            <div id="game-streak" class="text-lg sm:text-2xl font-black text-sky-300">0</div>
+          </div>
+          <div class="rounded-2xl bg-slate-950/70 border border-white/10 p-3 text-center">
+            <div class="text-xs text-slate-400">النقاط</div>
+            <div id="game-score" class="text-lg sm:text-2xl font-black text-amber-300">0</div>
+          </div>
+        </div>
+
+        <form id="guess-form" onsubmit="handleGuessSubmit(event)" class="space-y-2.5">
+          <div id="guess-input-box" class="flex flex-col sm:flex-row gap-2.5 rounded-2xl p-2 bg-slate-950/85 border border-white/15 transition">
+            <input
+              id="guess-input"
+              type="text"
+              autocomplete="off"
+              oninput="handleGuessTyping()"
+              placeholder="اكتب إجابتك هنا (عربي، إنجليزي، أو معرب مثل: ذا قود فاذر، بريكنق باد، اتاك اون تايتن)..."
+              class="flex-1 px-4 py-3 rounded-xl bg-transparent text-white placeholder:text-slate-500 text-sm sm:text-base focus:outline-none"
+            />
+            <button type="submit" class="px-6 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm sm:text-base transition shrink-0">
+              تأكيد التخمين
+            </button>
+          </div>
+
+          <div id="did-you-mean-bar" class="hidden flex flex-wrap items-center gap-2 px-3 py-2 rounded-xl bg-sky-500/10 border border-sky-400/25 text-xs">
+            <span class="text-sky-200 font-bold">هل تقصد:</span>
+            <div id="did-you-mean-chips" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div id="game-feedback" class="min-h-[24px] text-xs sm:text-sm font-bold text-slate-300 px-1"></div>
+        </form>
+      </div>
+
+      <div id="cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5"></div>
+    </section>
+  </main>
+
+  <!-- ==================== ROUND SUMMARY MODAL ==================== -->
+  <div id="summary-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="w-full max-w-xl rounded-3xl bg-slate-900 border border-white/15 p-6 space-y-5 shadow-2xl">
+      <div class="text-center space-y-1">
+        <div id="summary-badge" class="inline-block px-3 py-1 rounded-full bg-amber-400/15 text-amber-200 text-xs font-bold">نهاية الجولة</div>
+        <h3 id="summary-title" class="text-2xl font-black text-white"></h3>
+        <p id="summary-subtitle" class="text-sm text-slate-400"></p>
+      </div>
+
+      <div class="grid grid-cols-3 gap-3 text-center">
+        <div class="rounded-2xl bg-white/5 p-3 border border-white/10">
+          <div class="text-xs text-slate-400">المكشوف</div>
+          <div id="summary-revealed" class="text-xl font-black text-emerald-300">0/10</div>
+        </div>
+        <div class="rounded-2xl bg-white/5 p-3 border border-white/10">
+          <div class="text-xs text-slate-400">النقاط</div>
+          <div id="summary-score" class="text-xl font-black text-amber-300">0</div>
+        </div>
+        <div class="rounded-2xl bg-white/5 p-3 border border-white/10">
+          <div class="text-xs text-slate-400">التلميحات</div>
+          <div id="summary-hints" class="text-xl font-black text-sky-300">0</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap justify-center gap-2.5">
+        <button type="button" onclick="closeSummaryModal(); restartCurrentRound();" class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm">إعادة اللعب</button>
+        <button type="button" onclick="closeSummaryModal(); startNextList();" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm">القائمة التالية</button>
+        <button type="button" onclick="closeSummaryModal(); showScreen('home');" class="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-sm">العودة للقوائم</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== COMPLAINTS & SUGGESTIONS MODAL ==================== -->
+  <div id="feedback-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-3xl bg-slate-900 border border-white/15 p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 id="feedback-modal-title" class="text-xl font-black text-white"></h3>
+        <button type="button" onclick="closeFeedbackModal()" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold">✕</button>
+      </div>
+
+      <form onsubmit="submitFeedback(event)" class="space-y-3">
+        <input id="feedback-type" type="hidden" value="complaint" />
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">النوع / التصنيف</label>
+          <select id="feedback-category" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/15 text-sm text-white">
+            <option value="خطأ في إجابة أو ترتيب">خطأ في إجابة أو ترتيب</option>
+            <option value="مشكلة في المطابقة أو الكتابة">مشكلة في المطابقة أو الكتابة</option>
+            <option value="اقتراح قائمة توب 10 جديدة">اقتراح قائمة توب 10 جديدة</option>
+            <option value="ملاحظة عامة">ملاحظة عامة</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">اسم القائمة (اختياري)</label>
+          <input id="feedback-list-name" type="text" placeholder="مثال: أعظم 10 مسلسلات في التاريخ" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/15 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">التفاصيل</label>
+          <textarea id="feedback-message" required rows="4" placeholder="اكتب رسالتك هنا..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/15 text-sm text-white"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeFeedbackModal()" class="px-4 py-2 rounded-xl bg-white/10 text-sm font-bold">إلغاء</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-sm font-black">إرسال إلى المالك</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== OWNER AUTH & CONTROL PANEL (PASSWORD ONLY) ==================== -->
+  <div id="owner-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5">
+    <div class="w-full max-w-5xl max-h-[92vh] overflow-y-auto rounded-3xl bg-slate-900 border border-white/15 p-5 sm:p-6 space-y-5 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-white/10 pb-4">
+        <div>
+          <h3 class="text-xl sm:text-2xl font-black text-amber-300">وضع المالك</h3>
+          <p class="text-xs text-slate-400">تحكم كامل بالقوائم، المسودات قيد الاختبار، صندوق الوارد، والإعدادات (بكلمة السر فقط)</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="owner-logout-btn" type="button" onclick="logoutOwner()" class="hidden px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/30 text-rose-200 text-xs font-bold">تسجيل الخروج</button>
+          <button type="button" onclick="closeOwnerModal()" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold">✕</button>
+        </div>
+      </div>
+
+      <div id="owner-login-view" class="max-w-md mx-auto py-6 space-y-4">
+        <div id="owner-login-card" class="rounded-2xl bg-slate-950/70 border border-white/10 p-5 space-y-4">
+          <div class="text-center space-y-1">
+            <div class="text-lg font-black text-white">تسجيل دخول المالك</div>
+            <p class="text-xs text-slate-400">أدخل كلمة السر للوصول إلى لوحة التحكم.</p>
+          </div>
+          <form id="owner-login-form" onsubmit="handleOwnerLogin(event)" class="space-y-3">
+            <input
+              id="owner-pass-input"
+              type="password"
+              required
+              placeholder="كلمة السر"
+              class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-white/15 text-sm text-white focus:outline-none focus:border-amber-400"
+            />
+            <button type="submit" class="w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm">دخول</button>
+          </form>
+          <div id="owner-login-status" class="hidden rounded-xl px-3 py-2 text-xs font-bold text-center"></div>
+        </div>
+      </div>
+
+      <div id="owner-dashboard-view" class="hidden space-y-5">
+        <div class="flex flex-wrap gap-2">
+          <button type="button" data-owner-tab="lists" onclick="switchOwnerTab('lists')" class="owner-tab-btn px-4 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs sm:text-sm font-black">القوائم المنشورة</button>
+          <button type="button" data-owner-tab="drafts" onclick="switchOwnerTab('drafts')" class="owner-tab-btn px-4 py-2 rounded-xl bg-white/10 text-slate-200 text-xs sm:text-sm font-bold">المسودات / قيد الاختبار (<span id="owner-drafts-count">0</span>)</button>
+          <button type="button" data-owner-tab="inbox" onclick="switchOwnerTab('inbox')" class="owner-tab-btn px-4 py-2 rounded-xl bg-white/10 text-slate-200 text-xs sm:text-sm font-bold">صندوق الوارد (<span id="owner-inbox-count">0</span>)</button>
+          <button type="button" data-owner-tab="settings" onclick="switchOwnerTab('settings')" class="owner-tab-btn px-4 py-2 rounded-xl bg-white/10 text-slate-200 text-xs sm:text-sm font-bold">الإعدادات</button>
+        </div>
+
+        <!-- Collapsible Quick Test Drawer (Owner Mode or ?test=1) -->
+        <div id="owner-quick-test-drawer" class="hidden rounded-2xl bg-slate-950/85 border border-sky-400/30 p-3.5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+            <div class="text-xs sm:text-sm font-black text-sky-300">وضع الاختبار السريع</div>
+            <span id="owner-fps-badge" class="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-400/30 text-[11px] font-black text-emerald-300">-- FPS</span>
+            <span id="owner-input-lag-badge" class="px-2 py-0.5 rounded-lg bg-sky-500/15 border border-sky-400/30 text-[11px] font-black text-sky-300">-- ms</span>
+          </div>
+          <button type="button" onclick="toggleQuickTestDrawer()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold text-slate-200">
+              طي / فتح
+            </button>
+          </div>
+          <div id="owner-quick-test-body" class="space-y-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="runQuickTestSuite()" class="px-3.5 py-1.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 text-xs font-black">
+                فحص ذاتي بنقرة واحدة
+              </button>
+              <button type="button" onclick="jumpToSampleTestList()" class="px-3.5 py-1.5 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/30 text-amber-200 text-xs font-bold">
+                الانتقال لقائمة تجريبية
+              </button>
+              <input
+                id="quick-test-guess-input"
+                type="text"
+                value="ذا قود فاذر"
+                placeholder="اختبر تخميناً مثل: ذا قود فاذر أو بريكنق باد"
+                class="flex-1 min-w-[180px] px-3 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-xs text-white"
+              />
+              <button type="button" onclick="runQuickGuessCheck()" class="px-3.5 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-black">
+                اختبار التخمين
+              </button>
+            </div>
+            <pre id="quick-test-results" class="m-0 p-2.5 rounded-xl bg-slate-900/90 border border-white/10 text-[11px] text-slate-200 whitespace-pre-wrap max-h-40 overflow-y-auto" dir="ltr">Ready</pre>
+          </div>
+        </div>
+
+        <div id="owner-tab-content" class="space-y-4"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== OWNER LIST / DRAFT EDITOR MODAL ==================== -->
+  <div id="owner-list-modal" class="hidden fixed inset-0 z-[60] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5">
+    <div class="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl bg-slate-900 border border-white/15 p-5 sm:p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <h4 id="owner-list-modal-title" class="text-lg font-black text-white">تحرير قائمة</h4>
+        <button type="button" onclick="closeOwnerListModal()" class="w-8 h-8 rounded-lg bg-white/10 text-white font-bold">✕</button>
+      </div>
+
+      <form onsubmit="saveOwnerListForm(event)" class="space-y-3">
+        <input id="edit-list-id" type="hidden" />
+        <input id="edit-list-target" type="hidden" value="published" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">عنوان القائمة</label>
+            <input id="edit-list-title" type="text" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/15 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">التصنيف</label>
+            <select id="edit-list-category" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/15 text-sm text-white"></select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">المرجع / المصدر</label>
+          <input id="edit-list-source" type="text" value="Owner Custom" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/15 text-sm text-white" />
+        </div>
+
+        <div class="p-3 rounded-2xl bg-slate-950/70 border border-white/10 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-amber-300">لصق سريع لـ 10 عناصر (سطر لكل مركز)</span>
+            <button type="button" onclick="applyBulkPasteItems()" class="px-3 py-1 rounded-lg bg-amber-400 text-slate-950 text-xs font-black">تطبيق اللصق</button>
+          </div>
+          <textarea id="edit-bulk-paste" rows="3" placeholder="1. العنصر الأول&#10;2. العنصر الثاني..." class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs text-white"></textarea>
+        </div>
+
+        <div id="edit-items-container" class="space-y-2"></div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeOwnerListModal()" class="px-4 py-2 rounded-xl bg-white/10 text-sm font-bold">إلغاء</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-black">حفظ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CONSTANTS & RESILIENT STORAGE
+    // =========================================================================
+    const CATEGORIES = [
+      "الأفلام",
+      "المسلسلات",
+      "الأنمي",
+      "الشخصيات",
+      "التاريخ",
+      "الفلسفة",
+      "الثقافة",
+      "الفنون",
+      "العوالم الخيالية",
+      "العلوم والطبيعة",
+      "قوائم متنوعة"
+    ];
+
+    const OWNER_DEFAULT_PASS = "2011610waseem00108385380.—-19";
+    const FOLLOW_LABEL = "Top10 مع فلو";
+
+    const STORAGE_KEYS = {
+      lists: "top10_v7_lists",
+      drafts: "top10_v7_drafts",
+      deletedIds: "top10_v7_deleted_ids",
+      progress: "top10_v7_progress",
+      complaints: "top10_v7_complaints",
+      suggestions: "top10_v7_suggestions",
+      settings: "top10_v7_settings",
+      ownerPass: "top10_v7_owner_pass",
+      ownerAuth: "top10_v7_owner_auth"
+    };
+
+    const MEMORY_STORE = new Map();
+
+    const DEFAULT_SETTINGS = {
+      attempts: 8,
+      hints: 3,
+      sound: true,
+      allowComplaints: true,
+      allowSuggestions: true,
+      webhookUrl: ""
+    };
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw === null || raw === undefined) {
+          return MEMORY_STORE.has(key) ? JSON.parse(JSON.stringify(MEMORY_STORE.get(key))) : fallback;
+        }
+        const parsed = JSON.parse(raw);
+        MEMORY_STORE.set(key, parsed);
+        return parsed;
+      } catch (_e) {
+        return MEMORY_STORE.has(key) ? JSON.parse(JSON.stringify(MEMORY_STORE.get(key))) : fallback;
+      }
+    }
+
+    function saveJSON(key, value) {
+      try {
+        MEMORY_STORE.set(key, JSON.parse(JSON.stringify(value)));
+        localStorage.setItem(key, JSON.stringify(value));
+        return true;
+      } catch (_e) {
+        return false;
+      }
+    }
+
+    function escapeHTML(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function escapeAttr(str) {
+      return escapeHTML(str).replace(/`/g, "&#96;");
+    }
+
+    // =========================================================================
+    // 2. 55 CURATED TOP 10 LISTS (550 ITEMS) + ALIAS AUDIT
+    // =========================================================================
+    function build55Lists() {
+      const seeds = [
+        ["films-all-time", "أعظم 10 أفلام في التاريخ", "الأفلام", "IMDb / Sight & Sound", [
+          ["العراب", ["the godfather", "godfather", "قود فاذر", "ذا قود فاذر", "غود فاذر"]],
+          ["خلاص شاوشانك", ["the shawshank redemption", "shawshank", "شاوشانك"]],
+          ["فارس الظلام", ["the dark knight", "dark knight", "دارك نايت"]],
+          ["قائمة شندلر", ["schindler's list", "schindlers list"]],
+          ["خيال رخيص", ["pulp fiction", "بالب فيكشن"]],
+          ["12 رجلا غاضبا", ["12 angry men", "twelve angry men"]],
+          ["سيد الخواتم عودة الملك", ["the lord of the rings return of the king", "lotr return of the king"]],
+          ["الطيب والشرس والقبيح", ["the good the bad and the ugly"]],
+          ["نادي القتال", ["fight club", "فايت كلوب"]],
+          ["إنسبشن", ["inception", "البداية", "انسبشن"]]
+        ]],
+        ["series-all-time", "أعظم 10 مسلسلات في التاريخ", "المسلسلات", "IMDb / Metacritic", [
+          ["بريكنق باد", ["breaking bad", "بريكينج باد", "بريكينغ باد", "بريكنج باد"]],
+          ["صراع العروش", ["game of thrones", "قيم اوف ثرونز", "جيم اوف ثرونز", "got"]],
+          ["تشرنوبيل", ["chernobyl", "تشيرنوبيل"]],
+          ["آل سوبرانو", ["the sopranos", "sopranos"]],
+          ["ذا واير", ["the wire", "wire"]],
+          ["أفضل اتصال بسول", ["better call saul"]],
+          ["دارك", ["dark"]],
+          ["شارلوك", ["sherlock", "شيرلوك"]],
+          ["فايكنجز", ["vikings", "الفايكنج"]],
+          ["سترينجر ثينجز", ["stranger things"]]
+        ]],
+        ["anime-all-time", "أعظم 10 أنميات في التاريخ", "الأنمي", "MyAnimeList / AniList", [
+          ["هجوم العمالقة", ["attack on titan", "اتاك اون تايتن", "aot", "shingeki no kyojin"]],
+          ["خيميائي الفولاذ Brotherhood", ["fullmetal alchemist brotherhood", "fmab"]],
+          ["مذكرة الموت", ["death note", "ديث نوت"]],
+          ["شتاينز غيت", ["steins gate", "steins;gate"]],
+          ["هنتر x هنتر", ["hunter x hunter", "hxh", "القناص"]],
+          ["ون بيس", ["one piece"]],
+          ["ناروتو شيبودن", ["naruto shippuden", "ناروتو"]],
+          ["كود غياس", ["code geass"]],
+          ["فرييرين", ["frieren", "sousou no frieren"]],
+          ["كاوبوي بيبوب", ["cowboy bebop"]]
+        ]],
+        ["characters-fiction", "أشهر 10 شخصيات خيالية", "الشخصيات", "Fandom / Pop Culture", [
+          ["باتمان", ["batman", "الرجل الوطواط"]],
+          ["سبايدرمان", ["spider-man", "spiderman", "الرجل العنكبوت"]],
+          ["شيرلوك هولمز", ["sherlock holmes"]],
+          ["غاندالف", ["gandalf"]],
+          ["دارث فيدر", ["darth vader"]],
+          ["والتر وايت", ["walter white", "heisenberg", "هايزنبرغ"]],
+          ["هاري بوتر", ["harry potter"]],
+          ["جيمس بوند", ["james bond", "007"]],
+          ["سوبرمان", ["superman"]],
+          ["لوفي", ["monkey d luffy", "luffy"]]
+        ]],
+        ["history-empires", "أبرز 10 إمبراطوريات عبر التاريخ", "التاريخ", "Encyclopedia Britannica", [
+          ["الإمبراطورية الرومانية", ["roman empire"]],
+          ["الإمبراطورية المغولية", ["mongol empire"]],
+          ["الخلافة العباسية", ["abbasid caliphate"]],
+          ["الإمبراطورية العثمانية", ["ottoman empire"]],
+          ["الإمبراطورية البريطانية", ["british empire"]],
+          ["الإمبراطورية الفارسية", ["persian empire"]],
+          ["الإمبراطورية البيزنطية", ["byzantine empire"]],
+          ["سلالة تانغ", ["tang dynasty"]],
+          ["الإمبراطورية الإسبانية", ["spanish empire"]],
+          ["مملكة مالي", ["mali empire"]]
+        ]],
+        ["philosophy-thinkers", "أشهر 10 فلاسفة في التاريخ", "الفلسفة", "Stanford Encyclopedia", [
+          ["سقراط", ["socrates"]],
+          ["أفلاطون", ["plato"]],
+          ["أرسطو", ["aristotle"]],
+          ["ابن رشد", ["averroes", "ibn rushd"]],
+          ["الغزالي", ["al-ghazali", "ghazali"]],
+          ["ديكارت", ["descartes"]],
+          ["كانط", ["kant"]],
+          ["نيتشه", ["nietzsche"]],
+          ["سبينوزا", ["spinoza"]],
+          ["فيتغنشتاين", ["wittgenstein"]]
+        ]],
+        ["culture-wonders", "عجائب ومعالم ثقافية بارزة", "الثقافة", "UNESCO", [
+          ["الأهرامات", ["pyramids of giza", "أهرامات الجيزة"]],
+          ["البتراء", ["petra"]],
+          ["سور الصين العظيم", ["great wall of china"]],
+          ["ماتشو بيتشو", ["machu picchu"]],
+          ["الكولوسيوم", ["colosseum"]],
+          ["تاج محل", ["taj mahal"]],
+          ["آيا صوفيا", ["hagia sophia"]],
+          ["الحمراء", ["alhambra"]],
+          ["أنغكور وات", ["angkor wat"]],
+          ["ستونهنج", ["stonehenge"]]
+        ]],
+        ["arts-paintings", "أشهر 10 لوحات فنية", "الفنون", "Louvre / Met", [
+          ["الموناليزا", ["mona lisa"]],
+          ["ليلة النجوم", ["the starry night", "starry night"]],
+          ["غيرنيكا", ["guernica"]],
+          ["الصرخة", ["the scream"]],
+          ["الفتاة ذات القرط اللؤلؤي", ["girl with a pearl earring"]],
+          ["العشاء الأخير", ["the last supper"]],
+          ["خلق آدم", ["the creation of adam"]],
+          ["إصرار الذاكرة", ["the persistence of memory"]],
+          ["حارس الليل", ["the night watch"]],
+          ["ولادة فينوس", ["the birth of venus"]]
+        ]],
+        ["fantasy-worlds", "أشهر 10 عوالم خيالية", "العوالم الخيالية", "Fandom Wiki", [
+          ["الأرض الوسطى", ["middle-earth", "middle earth"]],
+          ["ويستروس", ["westeros"]],
+          ["هوغوورتس", ["hogwarts"]],
+          ["أراكيس", ["arrakis", "dune"]],
+          ["تامريل", ["tamriel", "elder scrolls"]],
+          ["نارنيا", ["narnia"]],
+          ["هايرول", ["hyrule", "zelda"]],
+          ["باندورا", ["pandora", "avatar"]],
+          ["غوثام", ["gotham"]],
+          ["أزيروث", ["azeroth", "warcraft"]]
+        ]],
+        ["science-discoveries", "أهم 10 اكتشافات علمية", "العلوم والطبيعة", "Nature / Nobel", [
+          ["الجاذبية", ["gravity", "newton", "قرافيتي"]],
+          ["النسبية", ["relativity", "einstein"]],
+          ["البنسلين", ["penicillin"]],
+          ["الحمض النووي", ["dna"]],
+          ["الكهرباء", ["electricity"]],
+          ["اللقاحات", ["vaccines"]],
+          ["الأشعة السينية", ["x-rays", "xray"]],
+          ["الانتخاب الطبيعي", ["natural selection", "darwin"]],
+          ["النشاط الإشعاعي", ["radioactivity"]],
+          ["الليزر", ["laser"]]
+        ]]
+      ];
+
+      const extraThemes = [
+        ["الأفلام", "أفضل 10 أفلام خيال علمي", "Sci-Fi Classics", ["2001 ملحمة الفضاء", "بليد رانر", "ماتريكس", "إنترستيلار", "إيليان", "ستار وورز", "تيرميناتور", "وصول", "ديون", "أفاتار"]],
+        ["الأفلام", "أفضل 10 أفلام رسوم متحركة", "Animation Top", ["المخطوفة", "حكاية لعبة", "الأسد الملك", "وول إي", "كوكو", "أميرة مونونوكي", "داخل الخارج", "سبايدر فيرس", "راتاتوي", "أب"]],
+        ["المسلسلات", "أفضل 10 مسلسلات غموض وجريمة", "Crime Series", ["ترو ديتكتيف", "مايند هنتر", "ديكستر", "ناركوس", "بيكي بلايندرز", "لوثر", "فارجو", "أوزارك", "هانيبال", "برودتشيرش"]],
+        ["المسلسلات", "أفضل 10 مسلسلات كوميدية", "Sitcoms", ["ذا أوفيس", "فريندز", "باركس أند ريك", "ذا غود بليس", "أرستد ديفلوبمنت", "ساينفيلد", "تيد لاسو", "بروكلين 99", "إت أولويز ساني", "مجتمع"]],
+        ["الأنمي", "أفضل 10 أفلام أنمي", "Anime Movies", ["سبيريتد أواي", "يور نيم", "قبور اليراعات", "القلعة المتحركة", "أكيرا", "بيرفكت بلو", "صمت الصوت", "جاري توتورو", "بونيوهات", "سوزومي"]],
+        ["الشخصيات", "أشهر 10 مخترعين ومبتكرين", "Inventors", ["نيكولا تيسلا", "توماس إديسون", "ليوناردو دافنشي", "أرخميدس", "غوتنبرغ", "ألكسندر غراهام بيل", "آدا لافليس", "آلان تورينغ", "إيلون ماسك", "ستيف جوبز"]],
+        ["التاريخ", "أشهر 10 رحالة ومستكشفين", "Explorers", ["ابن بطوطة", "ماركو بولو", "فرناندو ماجلان", "فاسكو دا غاما", "كريستوفر كولومبوس", "جيمس كوك", "تشنغ خه", "رؤالد أموندسن", "إرنست شاكلتون", "ليف إريكسون"]],
+        ["الفلسفة", "أبرز 10 مدارس ومفاهيم فلسفية", "Philosophy Concepts", ["الرواقية", "الوجودية", "العقلانية", "التجريبية", "النفعية", "العدمية", "الظاهراتية", "البراغماتية", "التفكيكية", "المثالية"]],
+        ["الثقافة", "أشهر 10 لغات في العالم", "Linguistics", ["الإنجليزية", "الصينية الماندرين", "العربية", "الإسبانية", "الهندية", "الفرنسية", "البنغالية", "البرتغالية", "الروسية", "اليابانية"]],
+        ["الفنون", "أشهر 10 مؤلفين موسيقيين", "Composers", ["بيتهوفن", "موزارت", "باخ", "شوبان", "فيفالدي", "تشايكوفسكي", "برامز", "ديبوسي", "هاندل", "فاغنر"]],
+        ["العوالم الخيالية", "أشهر 10 أسلحة أسطورية", "Mythic Weapons", ["إكسكاليبر", "مطرقة ثور", "سيف أندوريل", "عصا الإلدر", "درع كابتن أمريكا", "سيف الضوء", "قفاز اللانهاية", "رمح لونغينوس", "قوس ليغولاس", "فأس ليفيثان"]],
+        ["العلوم والطبيعة", "أكبر 10 كواكب وأجرام", "Astronomy", ["المشتري", "زحل", "أورانوس", "نبتون", "الأرض", "الزهرة", "المريخ", "عطارد", "غانيميد", "تيتان"]],
+        ["العلوم والطبيعة", "أسرع 10 حيوانات على الأرض", "Wildlife", ["الفهد الصياد", "الظبي الأمريكي", "الغزال الهندي", "النو الأزرق", "الأرنب البري", "السلوقي", "النعامة", "الأسد", "الذئب الرمادي", "الحصان"]],
+        ["قوائم متنوعة", "أشهر 10 رياضات عالمية", "Sports", ["كرة القدم", "كرة السلة", "التنس", "الكريكيت", "السباحة", "ألعاب القوى", "الكرة الطائرة", "الرجبي", "الجولف", "الملاكمة"]],
+        ["قوائم متنوعة", "أشهر 10 ألعاب فيديو كلاسيكية", "Gaming", ["ماينكرافت", "تتريس", "سوبر ماريو", "زيلدا أوكارينا أوف تايم", "جراند ثفت أوتو 5", "ريد ديد ريدمبشن 2", "ذا ويتشر 3", "بورتال 2", "دارك سولز", "ميتال غير سوليد 3"]],
+        ["قوائم متنوعة", "أشهر 10 اختراعات رقمية", "Tech History", ["الإنترنت", "الويب", "البريد الإلكتروني", "الهاتف الذكي", "الذكاء الاصطناعي", "البلوتوث", "جي بي إس", "الترانزستور", "القرص الصلب", "التشفير"]],
+        ["قوائم متنوعة", "أشهر 10 مدن ساحلية", "Coastal Cities", ["الإسكندرية", "سيدني", "ريو دي جانيرو", "كيب تاون", "برشلونة", "لشبونة", "فانكوفر", "دبي", "نابولي", "هونغ كونغ"]],
+        ["قوائم متنوعة", "أشهر 10 جزر في العالم", "Islands", ["آيسلندا", "اليابان", "مدغشقر", "سريلانكا", "قبرص", "سقطرى", "هاواي", "سانتوريني", "بالي", "مالطا"]],
+        ["قوائم متنوعة", "أشهر 10 أنهار في العالم", "Rivers", ["النيل", "الأمازون", "اليانغتسي", "المسيسيبي", "الدانوب", "الفرات", "دجلة", "الراين", "الكونغو", "الميكونغ"]],
+        ["قوائم متنوعة", "أشهر 10 جبال وقمم", "Mountains", ["إيفرست", "كي 2", "كيليمنجارو", "مون بلان", "فوجي", "ماترهورن", "أكونكاغوا", "دينالي", "ألبروس", "إلبروز"]],
+        ["قوائم متنوعة", "أشهر 10 متاحف عالمية", "Museums", ["اللوفر", "المتحف البريطاني", "المتروبوليتان", "البرادو", "الأرميتاج", "أوفيزي", "ريكس أمستردام", "غوغنهايم", "سميثسونيان", "المتحف المصري"]],
+        ["قوائم متنوعة", "أشهر 10 مكتبات تاريخية", "Libraries", ["مكتبة الإسكندرية", "مكتبة الكونغرس", "مكتبة الفاتيكان", "مكتبة بودليان", "بيت الحكمة", "مكتبة القرويين", "المكتبة البريطانية", "مكتبة دوانهوانغ", "مكتبة إسكوريال", "مكتبة ستوكهولم"]],
+        ["قوائم متنوعة", "أشهر 10 توابل عالمية", "Spices", ["الزعفران", "الفلفل الأسود", "الهيل", "القرفة", "الكمون", "الكركم", "القرنفل", "جوزة الطيب", "الزنجبيل", "البابريكا"]],
+        ["قوائم متنوعة", "أشهر 10 مشروبات ساخنة", "Beverages", ["القهوة", "الشاي الأخضر", "الشاي الأحمر", "القهوة العربية", "الماتشا", "الشوكولاتة الساخنة", "الكاكاو", "النعناع المغلي", "الكرك", "الإسبريسو"]],
+        ["قوائم متنوعة", "أشهر 10 جامعات عريقة", "Universities", ["هارفارد", "أكسفورد", "كامبريدج", "ستانفورد", "معهد ماساتشوستس", "الأزهر", "القرويين", "برينستون", "زيورخ التقنية", "طوكيو"]],
+        ["قوائم متنوعة", "أشهر 10 جوائز عالمية", "Awards", ["نوبل", "الأوسكار", "غرامي", "كان", "بوكر", "فيلدز", "تورينغ", "بوليتزر", "بريتزكر", "البالون الذهبي"]],
+        ["قوائم متنوعة", "أشهر 10 عملات تاريخية وحديثة", "Currencies", ["الدينار", "الدرهم", "الدولار", "اليورو", "الجنيه الإسترليني", "الين الياباني", "الفرنك السويسري", "الريال", "اليوان", "الدينار الروماني"]],
+        ["قوائم متنوعة", "أشهر 10 أدوات موسيقية", "Instruments", ["العود", "البيانو", "الكمان", "الجيتار", "الناي", "القانون", "التشيلو", "الساكسفون", "الطبلة", "الهارب"]],
+        ["قوائم متنوعة", "أشهر 10 ظواهر طبيعية", "Natural Phenomena", ["الشفق القطبي", "قوس قزح", "الكسوف", "الخسوف", "البرق", "السراب", "المد والجزر", "الزلازل", "البراكين", "الأعاصير"]],
+        ["قوائم متنوعة", "أشهر 10 عناصر كيميائية", "Elements", ["الهيدروجين", "الأكسجين", "الكربون", "الذهب", "الفضة", "الحديد", "النحاس", "اليورانيوم", "الهيليوم", "النيتروجين"]],
+        ["قوائم متنوعة", "أشهر 10 كتب أدبية عالمية", "Literature", ["دون كيخوتي", "البؤساء", "الجريمة والعقاب", "مائة عام من العزلة", "1984", "كبرياء وتحامل", "ألف ليلة وليلة", "مزرعة الحيوان", "الأمير الصغير", "الإلياذة"]],
+        ["قوائم متنوعة", "أشهر 10 مسرحيات خالدة", "Theater", ["هاملت", "ماكبث", "عطيل", "أوديب الملك", "روميو وجولييت", "في انتظار غودو", "فاوست", "عربة اسمها الرغبة", "موت بائع متجول", "البيت المهجور"]],
+        ["قوائم متنوعة", "أشهر 10 شركات تقنية", "Tech Giants", ["آبل", "مايكروسوفت", "غوغل", "أمازون", "إنفيديا", "ميتا", "تيسلا", "آي بي إم", "إنتل", "سامسونغ"]],
+        ["قوائم متنوعة", "أشهر 10 مركبات فضائية ومهام", "Space Missions", ["أبولو 11", "فوياجر 1", "هابل", "جيمس ويب", "سبوتنيك 1", "كيوريوسيتي", "كاسيني", "محطة الفضاء الدولية", "أرتميس", "بيرسيفيرانس"]],
+        ["قوائم متنوعة", "أشهر 10 صحاري في العالم", "Deserts", ["الصحراء الكبرى", "الربع الخالي", "غوبي", "أتكاما", "كالاهاري", "موهافي", "ناميب", "تكلاماكان", "قطران", "القارة القطبية"]],
+        ["قوائم متنوعة", "أشهر 10 مهرجانات وفعاليات", "Festivals", ["مهرجان كان", "أكتوبرفيست", "الكرنفال", "ديوالي", "رأس السنة الصينية", "كوتشيلا", "إدنبرة", "البندقية", "سان سيباستيان", "ساندانس"]],
+        ["قوائم متنوعة", "أشهر 10 أكلات شعبية عالمية", "World Cuisine", ["الكبسة", "البيتزا", "السوشي", "التاكو", "الكرواسون", "البرياني", "الرامين", "الفلافل", "البايلا", "المعكرونة"]],
+        ["قوائم متنوعة", "أشهر 10 فنون قتالية", "Martial Arts", ["الجودو", "الكاراتيه", "التايكوندو", "الكونغ فو", "الجوجيتسو", "المواي تاي", "الأيكيدو", "المصارعة", "الملاكمة", "السامبو"]],
+        ["قوائم متنوعة", "أشهر 10 أنواع سحب في السماء", "Clouds", ["الركام", "السمحاق", "الطبقية", "المزن الركامية", "الركام الطبقي", "العدسية", "الماماتوس", "الركام المتوسط", "الطبقي المتوسط", "الركام المتوسط المتقطع"]],
+        ["قوائم متنوعة", "أشهر 10 أحجار كريمة", "Gemstones", ["الألماس", "الياقوت الأحمر", "الزمرد", "الياقوت الأزرق", "اللؤلؤ", "الفيروز", "العقيق", "التوباز", "الأوبال", "الجمشت"]],
+        ["قوائم متنوعة", "أشهر 10 معالم بحرية ومضائق", "Straits", ["مضيق هرمز", "باب المندب", "مضيق جبل طارق", "قناة السويس", "قناة بنما", "مضيق البوسفور", "مضيق ملقا", "مضيق بيرينغ", "مضيق ماجلان", "مضيق تايوان"]],
+        ["قوائم متنوعة", "أشهر 10 سيارات أيقونية", "Cars", ["فورد موستانغ", "بورشه 911", "تويوتا كورولا", "مرسيدس إس كلاس", "فولكس واجن بيتل", "نيسان جي تي آر", "فيراري إف 40", "بي إم دبليو إم 3", "لاند روفر ديفندر", "ميني كوبر"]],
+        ["قوائم متنوعة", "أشهر 10 شخصيات تاريخية عربية", "Arab Figures", ["صلاح الدين الأيوبي", "طارق بن زياد", "ابن سينا", "الخوارزمي", "ابن خلدون", "المتنبي", "الحسن بن الهيثم", "عمر المختار", "أم كلثوم", "محمود درويش"]],
+        ["قوائم متنوعة", "أشهر 10 اختراعات في الطب", "Medicine", ["التخدير", "الأشعة", "المضادات الحيوية", "اللقاحات", "التعقيم", "الأنسولين", "زراعة الأعضاء", "التصوير بالرنين", "المجهر", "تخطيط القلب"]],
+        ["قوائم متنوعة", "أشهر 10 قصص أسطورية", "Mythology", ["ملحمة جلجامش", "أوديسة هوميروس", "أعمال هرقل", "أسطورة الملك آرثر", "حكايات إيسوب", "راغناروك", "إيكاروس", "ميدوسا", "فينيكس", "أتلانتس"]]
+      ];
+
+      const ALIAS_MAP = {
+        "2001 ملحمة الفضاء": ["2001 a space odyssey", "space odyssey"],
+        "بليد رانر": ["blade runner"],
+        "ماتريكس": ["the matrix", "matrix"],
+        "إنترستيلار": ["interstellar"],
+        "إيليان": ["alien"],
+        "ستار وورز": ["star wars"],
+        "تيرميناتور": ["terminator"],
+        "وصول": ["arrival"],
+        "ديون": ["dune"],
+        "أفاتار": ["avatar"],
+        "المخطوفة": ["spirited away"],
+        "حكاية لعبة": ["toy story"],
+        "الأسد الملك": ["the lion king", "lion king"],
+        "وول إي": ["wall-e", "wall e"],
+        "كوكو": ["coco"],
+        "أميرة مونونوكي": ["princess mononoke"],
+        "داخل الخارج": ["inside out"],
+        "سبايدر فيرس": ["spider-verse", "spiderman into the spider verse"],
+        "راتاتوي": ["ratatouille"],
+        "أب": ["up"],
+        "ترو ديتكتيف": ["true detective"],
+        "مايند هنتر": ["mindhunter"],
+        "ديكستر": ["dexter"],
+        "ناركوس": ["narcos"],
+        "بيكي بلايندرز": ["peaky blinders"],
+        "لوثر": ["luther"],
+        "فارجو": ["fargo"],
+        "أوزارك": ["ozark"],
+        "هانيبال": ["hannibal"],
+        "برودتشيرش": ["broadchurch"],
+        "ذا أوفيس": ["the office"],
+        "فريندز": ["friends"],
+        "باركس أند ريك": ["parks and recreation"],
+        "ذا غود بليس": ["the good place"],
+        "أرستد ديفلوبمنت": ["arrested development"],
+        "ساينفيلد": ["seinfeld"],
+        "تيد لاسو": ["ted lasso"],
+        "بروكلين 99": ["brooklyn nine-nine", "brooklyn 99"],
+        "إت أولويز ساني": ["its always sunny in philadelphia"],
+        "مجتمع": ["community"],
+        "سبيريتد أواي": ["spirited away"],
+        "يور نيم": ["your name", "kimi no na wa"],
+        "قبور اليراعات": ["grave of the fireflies"],
+        "القلعة المتحركة": ["howls moving castle"],
+        "أكيرا": ["akira"],
+        "بيرفكت بلو": ["perfect blue"],
+        "صمت الصوت": ["a silent voice", "koe no katachi"],
+        "جاري توتورو": ["my neighbor totoro"],
+        "بونيوهات": ["ponyo"],
+        "سوزومي": ["suzume"],
+        "نيكولا تيسلا": ["nikola tesla", "tesla"],
+        "توماس إديسون": ["thomas edison", "edison"],
+        "ليوناردو دافنشي": ["leonardo da vinci", "da vinci"],
+        "آلان تورينغ": ["alan turing", "turing"],
+        "إيلون ماسك": ["elon musk"],
+        "ستيف جوبز": ["steve jobs"],
+        "ابن بطوطة": ["ibn battuta"],
+        "ماركو بولو": ["marco polo"],
+        "فرناندو ماجلان": ["ferdinand magellan"],
+        "كريستوفر كولومبوس": ["christopher columbus"],
+        "الإنترنت": ["internet"],
+        "الويب": ["world wide web", "www"],
+        "الذكاء الاصطناعي": ["artificial intelligence", "ai"],
+        "ماينكرافت": ["minecraft"],
+        "تتريس": ["tetris"],
+        "سوبر ماريو": ["super mario", "mario"],
+        "زيلدا أوكارينا أوف تايم": ["zelda ocarina of time"],
+        "جراند ثفت أوتو 5": ["gta 5", "grand theft auto v"],
+        "ريد ديد ريدمبشن 2": ["red dead redemption 2", "rdr2"],
+        "ذا ويتشر 3": ["the witcher 3", "witcher 3"],
+        "كرة القدم": ["football", "soccer"],
+        "كرة السلة": ["basketball"],
+        "التنس": ["tennis"],
+        "القهوة": ["coffee"],
+        "الشاي الأخضر": ["green tea"],
+        "البيتزا": ["pizza"],
+        "السوشي": ["sushi"],
+        "الرامين": ["ramen"],
+        "الألماس": ["diamond"],
+        "الذهب": ["gold"],
+        "الفضة": ["silver"],
+        "الهيدروجين": ["hydrogen"],
+        "الأكسجين": ["oxygen"],
+        "المشتري": ["jupiter"],
+        "زحل": ["saturn"],
+        "المريخ": ["mars"],
+        "الأرض": ["earth"],
+        "الفهد الصياد": ["cheetah"],
+        "الأسد": ["lion"],
+        "اللوفر": ["louvre"]
+      };
+
+      const lists = seeds.map(([id, title, category, source, items]) => ({
+        id,
+        title,
+        category,
+        source,
+        items: items.map(([name, aliases], idx) => ({
+          rank: idx + 1,
+          name,
+          aliases: Array.from(new Set([...(aliases || []), ...(ALIAS_MAP[name] || [])]))
+        }))
+      }));
+
+      extraThemes.forEach(([category, title, source, names], i) => {
+        lists.push({
+          id: `extra-list-${i + 1}`,
+          title,
+          category,
+          source,
+          items: names.slice(0, 10).map((name, idx) => ({
+            rank: idx + 1,
+            name,
+            aliases: ALIAS_MAP[name] ? [...ALIAS_MAP[name]] : []
+          }))
+        });
+      });
+
+      return lists;
+    }
+
+    const RAW_55_LISTS = build55Lists();
+
+    // =========================================================================
+    // 3. SINGLE SOURCE OF TRUTH STATE & DETERMINISTIC HYDRATION
+    // =========================================================================
+    const state = {
+      lists: JSON.parse(JSON.stringify(RAW_55_LISTS)),
+      drafts: [],
+      deletedIds: new Set(),
+      progress: {},
+      complaints: [],
+      suggestions: [],
+      settings: { ...DEFAULT_SETTINGS },
+      activeCategory: "الكل"
+    };
+
+    let GENERAL_INDEX = [];
+    let REVERSE_PHONETIC_INDEX = new Map();
+    const LIST_ALIAS_CACHE = new Map();
+    let searchDebounceTimer = null;
+    let guessDebounceTimer = null;
+    let guessRafId = null;
+    let lastRenderedDirectoryKey = "";
+    let perfMetrics = { fps: 60, lastIndexMs: 0, lastRenderMs: 0, lastInputLatencyMs: 0 };
+    let fpsRafId = null;
+    let gameState = null;
+    let currentOwnerTab = "lists";
+    let onlineMatchInterval = null;
+    let onlineMatchSeconds = 0;
+    let onlineRoom = null;
+    let introDismissed = false;
+    let ownerSessionFallback = false;
+
+    function normalizeListItems(items) {
+      const arr = Array.isArray(items) ? items : [];
+      return Array.from({ length: 10 }, (_, idx) => {
+        const raw = arr[idx] || {};
+        const name = String(raw.name || `عنصر ${idx + 1}`).trim() || `عنصر ${idx + 1}`;
+        const aliases = Array.isArray(raw.aliases)
+          ? raw.aliases.map(a => String(a).trim()).filter(Boolean)
+          : [];
+        return { rank: idx + 1, name, aliases };
+      });
+    }
+
+    function normalizeLists(lists) {
+      if (!Array.isArray(lists)) return [];
+      const seen = new Set();
+      const out = [];
+      for (let i = 0; i < lists.length; i++) {
+        const l = lists[i];
+        if (!l || typeof l !== "object") continue;
+        const id = String(l.id || `list-${i + 1}`).trim();
+        if (!id || seen.has(id)) continue;
+        seen.add(id);
+        out.push({
+          id,
+          title: String(l.title || `قائمة ${i + 1}`).trim(),
+          category: CATEGORIES.includes(l.category) ? l.category : "قوائم متنوعة",
+          source: String(l.source || "Top10 مع فلو").trim(),
+          items: normalizeListItems(l.items)
+        });
+      }
+      return out;
+    }
+
+    function repairAndNormalizeState() {
+      const deletedArr = loadJSON(STORAGE_KEYS.deletedIds, []);
+      state.deletedIds = new Set(Array.isArray(deletedArr) ? deletedArr.map(String) : []);
+      state.progress = loadJSON(STORAGE_KEYS.progress, {}) || {};
+      state.complaints = loadJSON(STORAGE_KEYS.complaints, []) || [];
+      state.suggestions = loadJSON(STORAGE_KEYS.suggestions, []) || [];
+      state.settings = { ...DEFAULT_SETTINGS, ...(loadJSON(STORAGE_KEYS.settings, {}) || {}) };
+
+      const storedLists = loadJSON(STORAGE_KEYS.lists, null);
+      const map = new Map();
+      if (Array.isArray(storedLists)) {
+        for (const l of normalizeLists(storedLists)) {
+          if (!state.deletedIds.has(l.id)) map.set(l.id, l);
+        }
+      }
+      for (const def of RAW_55_LISTS) {
+        if (!state.deletedIds.has(def.id) && !map.has(def.id)) {
+          map.set(def.id, JSON.parse(JSON.stringify(def)));
+        }
+      }
+
+      let merged = normalizeLists(Array.from(map.values()));
+      if (merged.length < RAW_55_LISTS.length && state.deletedIds.size === 0) {
+        merged = normalizeLists(JSON.parse(JSON.stringify(RAW_55_LISTS)));
+        saveJSON(STORAGE_KEYS.deletedIds, []);
+      }
+      state.lists = merged;
+      saveJSON(STORAGE_KEYS.lists, state.lists);
+
+      const publishedIds = new Set(state.lists.map(l => l.id));
+      const storedDrafts = loadJSON(STORAGE_KEYS.drafts, []);
+      state.drafts = normalizeLists(storedDrafts).filter(d => !state.deletedIds.has(d.id) && !publishedIds.has(d.id));
+      saveJSON(STORAGE_KEYS.drafts, state.drafts);
+
+      // Defer heavy alias/phonetic indexing until first guess or suggestion query.
+      LIST_ALIAS_CACHE.clear();
+      return state.lists;
+    }
+
+    function getLists() {
+      if (!Array.isArray(state.lists) || state.lists.length === 0) {
+        return repairAndNormalizeState();
+      }
+      return state.lists;
+    }
+
+    function saveLists(lists) {
+      const clean = normalizeLists(lists).filter(l => !state.deletedIds.has(l.id));
+      state.lists = clean;
+      saveJSON(STORAGE_KEYS.lists, clean);
+      rebuildGeneralIndex();
+      renderAllHome();
+      return clean;
+    }
+
+    function getDrafts() {
+      return Array.isArray(state.drafts) ? state.drafts : [];
+    }
+
+    function saveDrafts(drafts) {
+      const publishedIds = new Set(getLists().map(l => l.id));
+      const clean = normalizeLists(drafts).filter(d => !state.deletedIds.has(d.id) && !publishedIds.has(d.id));
+      state.drafts = clean;
+      saveJSON(STORAGE_KEYS.drafts, clean);
+      renderStatusBar();
+      return clean;
+    }
+
+    function getSettings() {
+      return { ...DEFAULT_SETTINGS, ...(state.settings || {}) };
+    }
+
+    function repairLists(showToast = true) {
+      const merged = repairAndNormalizeState();
+      renderAllHome();
+      document.getElementById("diagnostic-banner")?.classList.add("hidden");
+      if (showToast) {
+        showToastMessage(`تم إصلاح وتطبيع القوائم (${merged.length} قائمة فعالة).`, "success");
+      }
+      return merged;
+    }
+
+    // =========================================================================
+    // 4. BIDIRECTIONAL MULTILINGUAL & SPOILER-FREE MATCHING ENGINE
+    // =========================================================================
+    const ACRONYM_ALIASES = {
+      lotr: ["lord of the rings", "سيد الخواتم", "لورد اوف ذا رينجز"],
+      got: ["game of thrones", "صراع العروش", "قيم اوف ثرونز", "جيم اوف ثرونز"],
+      bb: ["breaking bad", "بريكنق باد", "بريكينج باد"],
+      aot: ["attack on titan", "هجوم العمالقة", "اتاك اون تايتن"],
+      snk: ["shingeki no kyojin", "attack on titan", "هجوم العمالقة"],
+      hxh: ["hunter x hunter", "القناص", "هنتر اكس هنتر"],
+      fmab: ["fullmetal alchemist brotherhood", "خيميائي الفولاذ"],
+      dn: ["death note", "مذكرة الموت", "ديث نوت"],
+      op: ["one piece", "ون بيس"],
+      rdr2: ["red dead redemption 2", "ريد ديد ريدمبشن 2"],
+      gta5: ["grand theft auto v", "جراند ثفت اوتو 5"],
+      ai: ["artificial intelligence", "الذكاء الاصطناعي"]
+    };
+
+    const ARABIC_PHONETIC_LEXICON = {
+      the: ["ذا", "ذ", "ال", "ذي", "ايل"],
+      godfather: ["قود فاذر", "غود فاذر", "جود فاذر", "كود فاذر", "قاد فاذر"],
+      father: ["فاذر", "فذر", "فاثر"],
+      dark: ["دارك", "دراك"],
+      knight: ["نايت", "نايط", "نيت"],
+      inception: ["انسبشن", "انسيبشن"],
+      interstellar: ["انترستلر", "انترستيلر", "انترستلار"],
+      fight: ["فايت", "فايط"],
+      club: ["كلوب", "كلب"],
+      pulp: ["بالب", "بلب"],
+      fiction: ["فيكشن", "فكشن"],
+      breaking: ["بريكنق", "بريكينج", "بريكنج", "بريكينغ"],
+      bad: ["باد"],
+      game: ["قيم", "جيم", "غيم"],
+      thrones: ["ثرونز", "ثرونس", "ترونز"],
+      shawshank: ["شاوشانك", "شوشنك"],
+      redemption: ["ريديمشن", "ريدمشن"],
+      sherlock: ["شارلوك", "شيرلوك"],
+      attack: ["اتاك"],
+      titan: ["تايتن", "تايتان"],
+      death: ["ديث", "ديز"],
+      note: ["نوت"],
+      minecraft: ["ماينكرافت", "ماين كرافت"],
+      gravity: ["قرافيتي", "جرافيتي", "غرافيتي"]
+    };
+
+    const EN_TO_AR_PHONETIC_MAP = [
+      ["tion", "شن"], ["sion", "جن"], ["ight", "ايت"], ["ph", "ف"], ["th", "ذ"],
+      ["ch", "تش"], ["sh", "ش"], ["ck", "ك"], ["gh", "غ"], ["qu", "كو"],
+      ["ing", "ينق"], ["a", "ا"], ["b", "ب"], ["c", "ك"], ["d", "د"], ["e", "ي"],
+      ["f", "ف"], ["g", "ج"], ["h", "ه"], ["i", "ي"], ["j", "ج"], ["k", "ك"],
+      ["l", "ل"], ["m", "م"], ["n", "ن"], ["o", "و"], ["p", "ب"], ["q", "ق"],
+      ["r", "ر"], ["s", "س"], ["t", "ت"], ["u", "و"], ["v", "ف"], ["w", "و"],
+      ["x", "كس"], ["y", "ي"], ["z", "ز"]
+    ];
+
+    function normalizeText(str) {
+      return String(str || "")
+        .toLowerCase()
+        .replace(/[\u064B-\u065F\u0670]/g, "")
+        .replace(/[أإآا]/g, "ا")
+        .replace(/ى/g, "ي")
+        .replace(/ة/g, "ه")
+        .replace(/[^\p{L}\p{N}\s]/gu, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function stripArticlesToken(tok) {
+      const t = normalizeText(tok);
+      if (!t || t === "the" || t === "ال" || t === "ذا" || t === "ذي" || t === "ايل" || t === "ذ") return "";
+      return t
+        .replace(/^(ذا|ذي|ايل|ال)(?=\p{L}{2,})/u, "")
+        .replace(/^ذ(?=\p{L}{3,})/u, "")
+        .trim();
+    }
+
+    function stripArticlesPhrase(str) {
+      return normalizeText(str)
+        .split(" ")
+        .map(stripArticlesToken)
+        .filter(Boolean)
+        .join(" ");
+    }
+
+    function enToArPhonetic(str) {
+      let s = normalizeText(str);
+      if (!s) return "";
+      for (const [en, ar] of EN_TO_AR_PHONETIC_MAP) {
+        s = s.replaceAll(en, ar);
+      }
+      return normalizeText(s);
+    }
+
+    function arToEnPhonetic(str) {
+      const raw = normalizeText(str);
+      if (!raw) return "";
+
+      const lexMappedTokens = raw.split(" ").map(tok => {
+        const cleanTok = stripArticlesToken(tok) || tok;
+        for (const [enWord, arList] of Object.entries(ARABIC_PHONETIC_LEXICON)) {
+          if (arList.some(a => normalizeText(a) === cleanTok || normalizeText(a) === tok)) {
+            return enWord;
+          }
+        }
+        return cleanTok;
+      });
+
+      const expandedRaw = lexMappedTokens
+        .map(tok => (ACRONYM_ALIASES[tok] ? ACRONYM_ALIASES[tok][0] : tok))
+        .join(" ");
+
+      let s = ` ${normalizeText(expandedRaw)} `;
+      s = s
+        .replace(/\s+(ذا|ذي|ايل|ال|ذ)(?=\S)/g, " ")
+        .replace(/\s+(ذا|ذي|ايل|ال|ذ|the)\s+/g, " ")
+        .replace(/ينق|ينج|نق|نج/g, "ing")
+        .replace(/تش/g, "ch")
+        .replace(/ش/g, "sh")
+        .replace(/ث/g, "th")
+        .replace(/ذ/g, "dh")
+        .replace(/خ/g, "kh")
+        .replace(/غ/g, "gh")
+        .replace(/ق|ك/g, "k")
+        .replace(/ف|في/g, "f")
+        .replace(/ب|بي/g, "b")
+        .replace(/ج/g, "j")
+        .replace(/ت/g, "t")
+        .replace(/د/g, "d")
+        .replace(/ر/g, "r")
+        .replace(/ز|س|ص/g, "s")
+        .replace(/م/g, "m")
+        .replace(/ن/g, "n")
+        .replace(/ل/g, "l")
+        .replace(/و/g, "w")
+        .replace(/ي/g, "y")
+        .replace(/ا/g, "a")
+        .replace(/ph/g, "f")
+        .replace(/ck/g, "k")
+        .replace(/dh/g, "d")
+        .replace(/th/g, "t")
+        .replace(/gh/g, "g")
+        .replace(/sh/g, "s")
+        .replace(/ch/g, "k")
+        .replace(/[aeiou]/g, "")
+        .replace(/(.)\1+/g, "$1")
+        .replace(/[^a-z0-9\s]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      return s;
+    }
+
+    function toArabizi(str) {
+      return arToEnPhonetic(str).replace(/\s+/g, "");
+    }
+
+    function expandQueryVariants(term) {
+      const base = normalizeText(term);
+      if (!base) return [];
+      const variants = new Set([base]);
+
+      if (ACRONYM_ALIASES[base]) {
+        for (const a of ACRONYM_ALIASES[base]) variants.add(normalizeText(a));
+      }
+
+      const noArticle = stripArticlesPhrase(base);
+      if (noArticle) variants.add(noArticle);
+
+      const tokens = base.split(" ").filter(Boolean);
+      const mappedEn = tokens.map(t => {
+        const st = stripArticlesToken(t) || t;
+        if (ARABIC_PHONETIC_LEXICON[st]) return st;
+        for (const [enKey, arVals] of Object.entries(ARABIC_PHONETIC_LEXICON)) {
+          if (arVals.some(av => normalizeText(av) === st || normalizeText(av) === t)) return enKey;
+        }
+        return st;
+      });
+      const mappedEnPhrase = mappedEn.join(" ").trim();
+      if (mappedEnPhrase) {
+        variants.add(mappedEnPhrase);
+        variants.add(enToArPhonetic(mappedEnPhrase));
+      }
+
+      const swapPairs = [["ق", "ك"], ["ك", "ق"], ["غ", "ق"], ["غ", "ج"], ["ج", "ق"], ["ذ", "ز"]];
+      for (const [from, to] of swapPairs) {
+        if (base.includes(from)) variants.add(base.replaceAll(from, to));
+        if (noArticle.includes(from)) variants.add(noArticle.replaceAll(from, to));
+      }
+
+      const latin = arToEnPhonetic(base);
+      if (latin) {
+        variants.add(latin);
+        variants.add(latin.replace(/\s+/g, ""));
+      }
+
+      return Array.from(variants).filter(Boolean);
+    }
+
+    function boundedLevenshtein(a, b, maxDist = 4) {
+      if (a === b) return 0;
+      const m = a.length;
+      const n = b.length;
+      if (Math.abs(m - n) > maxDist) return maxDist + 1;
+      let prev = Array.from({ length: n + 1 }, (_, i) => i);
+      for (let i = 1; i <= m; i++) {
+        const curr = [i];
+        let rowMin = i;
+        for (let j = 1; j <= n; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          const val = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+          curr.push(val);
+          if (val < rowMin) rowMin = val;
+        }
+        if (rowMin > maxDist) return maxDist + 1;
+        prev = curr;
+      }
+      return prev[n];
+    }
+
+    function buildRuntimeAliasIndex(lists) {
+      const entries = [];
+      const reverseMap = new Map();
+
+      for (const list of lists || []) {
+        for (const item of list.items || []) {
+          const terms = [item.name, ...(item.aliases || [])];
+          for (const t of terms) {
+            for (const v of expandQueryVariants(t)) {
+              const latin = arToEnPhonetic(v);
+              const arPhon = enToArPhonetic(v);
+              entries.push({
+                label: item.name,
+                rank: item.rank,
+                norm: v,
+                latin,
+                arPhon,
+                arabizi: latin.replace(/\s+/g, "")
+              });
+              const key = stripArticlesPhrase(latin || v);
+              if (key) {
+                if (!reverseMap.has(key)) reverseMap.set(key, new Set());
+                reverseMap.get(key).add(item.name);
+              }
+            }
+          }
+        }
+      }
+      REVERSE_PHONETIC_INDEX = reverseMap;
+      return entries;
+    }
+
+    function rebuildGeneralIndex() {
+      const t0 = performance.now();
+      LIST_ALIAS_CACHE.clear();
+      GENERAL_INDEX = buildRuntimeAliasIndex(getLists());
+      perfMetrics.lastIndexMs = Number((performance.now() - t0).toFixed(2));
+    }
+
+    function getListAliasIndex(list) {
+      if (!list || !list.id) return { entries: [], reverseMap: new Map() };
+      const cached = LIST_ALIAS_CACHE.get(list.id);
+      if (cached) return cached;
+
+      const t0 = performance.now();
+      const entries = [];
+      const reverseMap = new Map();
+      for (const item of list.items || []) {
+        const terms = [item.name, ...(item.aliases || [])];
+        for (const t of terms) {
+          for (const v of expandQueryVariants(t)) {
+            const latin = arToEnPhonetic(v);
+            const arPhon = enToArPhonetic(v);
+            entries.push({
+              label: item.name,
+              rank: item.rank,
+              norm: v,
+              latin,
+              arPhon,
+              arabizi: latin.replace(/\s+/g, "")
+            });
+            const key = stripArticlesPhrase(latin || v);
+            if (key) {
+              if (!reverseMap.has(key)) reverseMap.set(key, new Set());
+              reverseMap.get(key).add(item.name);
+            }
+          }
+        }
+      }
+      const built = { entries, reverseMap };
+      LIST_ALIAS_CACHE.set(list.id, built);
+      perfMetrics.lastIndexMs = Number((performance.now() - t0).toFixed(2));
+      return built;
+    }
+
+    function ensureGeneralIndexLazy() {
+      if (GENERAL_INDEX.length > 0) return;
+      rebuildGeneralIndex();
+    }
+
+    function tokenSetMatch(guessNorm, targetNorm) {
+      const gTokens = stripArticlesPhrase(guessNorm).split(" ").filter(Boolean);
+      const tTokens = stripArticlesPhrase(targetNorm).split(" ").filter(Boolean);
+      if (gTokens.length < 2 || tTokens.length < 2) return false;
+      return gTokens.every(gt =>
+        tTokens.some(tt => {
+          if (gt === tt) return true;
+          const gp = arToEnPhonetic(gt);
+          const tp = arToEnPhonetic(tt);
+          if (gp && tp && gp === tp) return true;
+          const maxD = Math.max(gt.length, tt.length) > 6 ? 2 : 1;
+          return boundedLevenshtein(gt, tt, maxD) <= maxD;
+        })
+      );
+    }
+
+    function matchGuess(guess, item) {
+      const gVariants = expandQueryVariants(guess);
+      if (!gVariants.length) return false;
+      const gNorm = stripArticlesPhrase(guess);
+      const gLatin = arToEnPhonetic(guess);
+      const gArab = toArabizi(guess);
+      const gArPhon = enToArPhonetic(guess);
+
+      const candidateTerms = [item.name, ...(item.aliases || [])];
+      for (const term of candidateTerms) {
+        const tVariants = expandQueryVariants(term);
+        const tNorm = stripArticlesPhrase(term);
+        const tLatin = arToEnPhonetic(term);
+        const tArab = toArabizi(term);
+        const tArPhon = enToArPhonetic(term);
+
+        if (gNorm && tNorm && (gNorm === tNorm || tokenSetMatch(gNorm, tNorm))) return true;
+        if (gLatin && tLatin && (gLatin === tLatin || tokenSetMatch(gLatin, tLatin))) return true;
+        if (gArPhon && tArPhon && gArPhon === tArPhon) return true;
+        if (gArab && tArab && gArab === tArab) return true;
+
+        for (const gv of gVariants) {
+          const gvClean = stripArticlesPhrase(gv) || gv;
+          const gvLat = arToEnPhonetic(gvClean);
+          for (const tv of tVariants) {
+            const tvClean = stripArticlesPhrase(tv) || tv;
+            if (gvClean === tvClean) return true;
+            const tvLat = arToEnPhonetic(tvClean);
+            if (gvLat && tvLat && gvLat === tvLat) return true;
+            if (gvClean.length >= 4 && tvClean.length >= 4 && (tvClean.includes(gvClean) || gvClean.includes(tvClean)) && Math.min(gvClean.length, tvClean.length) / Math.max(gvClean.length, tvClean.length) >= 0.72) {
+              return true;
+            }
+            const maxDist = Math.max(gvClean.length, tvClean.length) > 7 ? 2 : 1;
+            if (boundedLevenshtein(gvClean, tvClean, maxDist) <= maxDist) return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function getSpoilerFreeSuggestions(query) {
+      const qNorm = stripArticlesPhrase(query);
+      if (qNorm.length < 2) return [];
+      const qVariants = expandQueryVariants(query);
+      const qLatin = arToEnPhonetic(query);
+      const qArab = toArabizi(query);
+
+      const activeItems = Array.isArray(gameState?.list?.items) ? gameState.list.items : [];
+      const revealedSet = gameState?.revealed || new Set();
+      const activeListIndex = gameState?.list ? getListAliasIndex(gameState.list) : null;
+      const activeEntries = activeListIndex?.entries || [];
+
+      const scored = new Map();
+      // Scan only the active list's 10 items (and cached aliases) to keep typing zero-lag.
+      for (let i = 0; i < activeEntries.length; i++) {
+        const entry = activeEntries[i];
+        if (revealedSet.has(entry.rank)) continue;
+        let bestDist = 99;
+        for (let vIdx = 0; vIdx < qVariants.length; vIdx++) {
+          const qvClean = stripArticlesPhrase(qVariants[vIdx]) || qVariants[vIdx];
+          const d = boundedLevenshtein(qvClean, entry.norm, 3);
+          if (d < bestDist) bestDist = d;
+          const qvLat = arToEnPhonetic(qvClean);
+          if (qvLat && entry.latin) {
+            const dl = boundedLevenshtein(qvLat, entry.latin, 3);
+            if (dl < bestDist) bestDist = dl;
+          }
+        }
+        const dLatin = qLatin && entry.latin ? boundedLevenshtein(qLatin, entry.latin, 3) : 99;
+        const dArab = qArab && entry.arabizi ? boundedLevenshtein(qArab, entry.arabizi, 3) : 99;
+        const score = Math.min(bestDist, dLatin, dArab);
+        if (score <= 3.2) {
+          const prev = scored.get(entry.label);
+          if (!prev || score < prev) scored.set(entry.label, score);
+        }
+      }
+
+      if (scored.size === 0 && activeItems.length > 0) {
+        const revKey = stripArticlesPhrase(qLatin || qNorm);
+        if (revKey && activeListIndex?.reverseMap?.has(revKey)) {
+          for (const label of activeListIndex.reverseMap.get(revKey)) {
+            scored.set(label, 0.5);
+          }
+        }
+      }
+
+      return Array.from(scored.entries())
+        .sort((a, b) => a[1] - b[1])
+        .slice(0, 4)
+        .map(([label]) => label);
+    }
+
+    function recordInputLatency(startMs) {
+      if (guessRafId !== null) cancelAnimationFrame(guessRafId);
+      guessRafId = requestAnimationFrame(() => {
+        guessRafId = null;
+        const latency = Number((performance.now() - startMs).toFixed(2));
+        perfMetrics.lastInputLatencyMs = latency;
+        const badge = document.getElementById("owner-input-lag-badge");
+        if (badge) badge.textContent = `${latency} ms`;
+      });
+    }
+
+    function clearInputLag() {
+      if (guessDebounceTimer) {
+        clearTimeout(guessDebounceTimer);
+        guessDebounceTimer = null;
+      }
+      if (guessRafId !== null) {
+        cancelAnimationFrame(guessRafId);
+        guessRafId = null;
+      }
+      perfMetrics.lastInputLatencyMs = 0;
+      const badge = document.getElementById("owner-input-lag-badge");
+      if (badge) badge.textContent = "0 ms";
+      renderDidYouMean([]);
+    }
+
+    function renderDidYouMean(suggestions) {
+      const bar = document.getElementById("did-you-mean-bar");
+      const chips = document.getElementById("did-you-mean-chips");
+      if (!bar || !chips) return;
+      if (!suggestions.length) {
+        if (!bar.classList.contains("hidden")) bar.classList.add("hidden");
+        if (chips.childElementCount > 0) chips.textContent = "";
+        return;
+      }
+      const frag = document.createDocumentFragment();
+      for (const s of suggestions) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "px-2.5 py-1 rounded-lg bg-sky-400/15 hover:bg-sky-400/25 border border-sky-300/30 text-sky-100 font-bold transition";
+        btn.textContent = s;
+        btn.addEventListener("click", () => fillGuessInput(s));
+        frag.appendChild(btn);
+      }
+      chips.replaceChildren(frag);
+      bar.classList.remove("hidden");
+    }
+
+    function fillGuessInput(value) {
+      const input = document.getElementById("guess-input");
+      input.value = value;
+      input.focus();
+      document.getElementById("did-you-mean-bar").classList.add("hidden");
+    }
+
+    // =========================================================================
+    // 5. AUDIO, STATS, INTRO, NAVIGATION & ONLINE
+    // =========================================================================
+    function playTone(type) {
+      if (!getSettings().sound) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        if (type === "win") {
+          osc.frequency.setValueAtTime(523.25, ctx.currentTime);
+          osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.09);
+          osc.frequency.setValueAtTime(783.99, ctx.currentTime + 0.18);
+          gain.gain.setValueAtTime(0.08, ctx.currentTime);
+          osc.stop(ctx.currentTime + 0.32);
+        } else {
+          osc.frequency.setValueAtTime(210, ctx.currentTime);
+          osc.frequency.setValueAtTime(145, ctx.currentTime + 0.1);
+          gain.gain.setValueAtTime(0.08, ctx.currentTime);
+          osc.stop(ctx.currentTime + 0.24);
+        }
+        osc.start();
+      } catch (_e) {}
+    }
+
+    function computeStats() {
+      const lists = getLists();
+      const drafts = getDrafts();
+      const activeLists = lists.length;
+      const totalItems = lists.reduce((sum, l) => sum + (Array.isArray(l.items) ? l.items.length : 10), 0);
+      let completedLists = 0;
+      let discoveredStars = 0;
+      for (const l of lists) {
+        const rev = Math.min(10, (state.progress[l.id] || []).length);
+        discoveredStars += rev;
+        if (rev >= 10) completedLists += 1;
+      }
+      const unreadInbox = [...state.complaints, ...state.suggestions].filter(m => m && m.status === "جديد").length;
+      return { activeLists, totalItems, draftsCount: drafts.length, completedLists, discoveredStars, unreadInbox };
+    }
+
+    function renderStatusBar() {
+      const s = computeStats();
+      document.getElementById("statusActiveLists").textContent = String(s.activeLists);
+      document.getElementById("statusTotalItems").textContent = String(s.totalItems);
+      document.getElementById("statusDraftsCount").textContent = String(s.draftsCount);
+      document.getElementById("statusDraftsBadge").classList.toggle("hidden", s.draftsCount === 0);
+
+      const badge = document.getElementById("ownerInboxBadge");
+      badge.textContent = String(s.unreadInbox);
+      badge.classList.toggle("hidden", s.unreadInbox === 0);
+
+      const ownerDrafts = document.getElementById("owner-drafts-count");
+      const ownerInbox = document.getElementById("owner-inbox-count");
+      if (ownerDrafts) ownerDrafts.textContent = String(s.draftsCount);
+      if (ownerInbox) ownerInbox.textContent = String(s.unreadInbox);
+    }
+
+    function renderHomeStats() {
+      const s = computeStats();
+      document.getElementById("kpiActiveLists").textContent = String(s.activeLists);
+      document.getElementById("kpiTotalItems").textContent = String(s.totalItems);
+      document.getElementById("kpiCompletedLists").textContent = String(s.completedLists);
+      document.getElementById("kpiDiscoveredStars").textContent = String(s.discoveredStars);
+    }
+
+    function renderFeaturedLists() {
+      const grid = document.getElementById("featured-lists-grid");
+      const lists = getLists();
+      const picks = [
+        lists.find(l => l.id === "films-all-time"),
+        lists.find(l => l.id === "series-all-time"),
+        lists.find(l => l.id === "anime-all-time")
+      ].filter(Boolean);
+      const featured = picks.length === 3 ? picks : lists.slice(0, 3);
+
+      grid.innerHTML = featured.map(list => {
+        const rev = Math.min(10, (state.progress[list.id] || []).length);
+        return `
+          <div class="rounded-2xl bg-slate-950/75 border border-white/10 p-4 flex items-center justify-between gap-3">
+            <div class="space-y-1 min-w-0">
+              <div class="text-[11px] font-bold text-amber-300">${escapeHTML(list.category)} • ${rev}/10</div>
+              <div class="text-sm font-black text-white truncate">${escapeHTML(list.title)}</div>
+            </div>
+            <button type="button" onclick="openList('${escapeAttr(list.id)}')" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black shrink-0">العب</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderCategoryTabs() {
+      const container = document.getElementById("category-pills");
+      if (!container) return;
+      const tabs = ["الكل", ...CATEGORIES];
+      const frag = document.createDocumentFragment();
+      for (const cat of tabs) {
+        const active = state.activeCategory === cat;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.dataset.category = cat;
+        btn.className = active
+          ? "px-3.5 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black transition"
+          : "px-3.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 text-xs font-bold transition";
+        btn.textContent = cat;
+        frag.appendChild(btn);
+      }
+      container.replaceChildren(frag);
+    }
+
+    function selectCategory(cat) {
+      if (state.activeCategory === cat) return;
+      state.activeCategory = cat;
+      renderCategoryTabs();
+      renderListsGrid(true);
+    }
+
+    function scheduleListsSearch() {
+      if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = setTimeout(() => {
+        searchDebounceTimer = null;
+        renderListsGrid(false);
+      }, 120);
+    }
+
+    function renderListsGrid(force = false) {
+      const t0 = performance.now();
+      const grid = document.getElementById("lists-directory-grid");
+      if (!grid) return;
+      const query = normalizeText(document.getElementById("list-search-input")?.value || "");
+      const statusFilter = document.getElementById("list-status-filter")?.value || "all";
+
+      const lists = getLists();
+      const progressSig = lists.map(l => `${l.id}:${Math.min(10, (state.progress[l.id] || []).length)}`).join("|");
+      const viewKey = `${state.activeCategory}::${statusFilter}::${query}::${progressSig}`;
+      if (!force && viewKey === lastRenderedDirectoryKey && grid.childElementCount > 0) return;
+
+      const filtered = lists.filter(list => {
+        if (state.activeCategory !== "الكل" && list.category !== state.activeCategory) return false;
+        const rev = Math.min(10, (state.progress[list.id] || []).length);
+        if (statusFilter === "completed" && rev < 10) return false;
+        if (statusFilter === "inprogress" && (rev === 0 || rev >= 10)) return false;
+        if (statusFilter === "incomplete" && rev >= 10) return false;
+        if (query) {
+          const hay = normalizeText(`${list.title} ${list.category} ${list.source}`);
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      });
+
+      if (!filtered.length) {
+        lastRenderedDirectoryKey = viewKey;
+        grid.innerHTML = `<div class="col-span-full p-8 rounded-2xl bg-slate-950/60 border border-white/10 text-center text-sm text-slate-400 space-y-3"><div>لا توجد قوائم مطابقة للبحث أو الفلتر الحالي.</div><button type="button" data-action="reset-filters" class="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-black">إعادة ضبط الفلاتر</button></div>`;
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      for (const list of filtered) {
+        const rev = Math.min(10, (state.progress[list.id] || []).length);
+        const card = document.createElement("div");
+        card.dataset.listCard = list.id;
+        card.tabIndex = 0;
+        card.role = "button";
+        card.setAttribute("aria-label", `فتح قائمة ${list.title}`);
+        card.className = "perf-card rounded-2xl bg-slate-950/75 border border-white/10 hover:border-amber-400/40 p-4 flex flex-col justify-between gap-3 transition cursor-pointer focus:outline-none focus:border-amber-400";
+        card.innerHTML = `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2 text-[11px]">
+              <span class="px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-200 font-bold">${escapeHTML(list.category)}</span>
+              <span class="font-black ${rev === 10 ? "text-emerald-300" : "text-slate-400"}">${rev}/10</span>
+            </div>
+            <h3 class="text-base font-black text-white">${escapeHTML(list.title)}</h3>
+            <p class="text-[11px] text-slate-400">المرجع: ${escapeHTML(list.source)}</p>
+          </div>
+          <div class="space-y-2">
+            <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-amber-400 to-emerald-400" style="width:${rev * 10}%"></div>
+            </div>
+            <button type="button" data-open-list="${escapeAttr(list.id)}" class="w-full py-2 rounded-xl bg-white/10 hover:bg-amber-400 hover:text-slate-950 text-white text-xs font-black transition">
+              ${rev > 0 ? "متابعة اللعب" : "ابدأ القائمة"}
+            </button>
+          </div>
+        `;
+        frag.appendChild(card);
+      }
+
+      grid.replaceChildren(frag);
+      lastRenderedDirectoryKey = viewKey;
+      perfMetrics.lastRenderMs = Number((performance.now() - t0).toFixed(2));
+    }
+
+    function resetDirectoryFilters() {
+      state.activeCategory = "الكل";
+      const searchInput = document.getElementById("list-search-input");
+      const statusFilter = document.getElementById("list-status-filter");
+      if (searchInput) searchInput.value = "";
+      if (statusFilter) statusFilter.value = "all";
+      renderListsDirectory();
+    }
+
+    function openList(listId, opts = {}) {
+      dismissIntroOverlay();
+      if (!listId) return startQuickPlay();
+      const lists = getLists();
+      const exists = lists.some(l => l.id === listId) || getDrafts().some(d => d.id === listId);
+      if (!exists) repairAndNormalizeState();
+      startGame(listId, opts);
+    }
+
+    function bindListsDirectoryDelegation() {
+      const pills = document.getElementById("category-pills");
+      if (pills && !pills.dataset.bound) {
+        pills.dataset.bound = "1";
+        pills.addEventListener("click", (event) => {
+          const btn = event.target.closest("[data-category]");
+          if (!btn) return;
+          selectCategory(btn.dataset.category || "الكل");
+        });
+      }
+
+      const grid = document.getElementById("lists-directory-grid");
+      if (grid && !grid.dataset.bound) {
+        grid.dataset.bound = "1";
+        grid.addEventListener("click", (event) => {
+          const resetBtn = event.target.closest('[data-action="reset-filters"]');
+          if (resetBtn) {
+            resetDirectoryFilters();
+            return;
+          }
+          const openBtn = event.target.closest("[data-open-list]");
+          const card = event.target.closest("[data-list-card]");
+          const listId = openBtn?.dataset.openList || card?.dataset.listCard;
+          if (listId) openList(listId);
+        });
+        grid.addEventListener("keydown", (event) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          const card = event.target.closest("[data-list-card]");
+          if (!card?.dataset.listCard) return;
+          event.preventDefault();
+          openList(card.dataset.listCard);
+        });
+      }
+    }
+
+    function renderListsDirectory() {
+      renderCategoryTabs();
+      renderListsGrid();
+      bindListsDirectoryDelegation();
+    }
+
+    function renderAllHome() {
+      renderStatusBar();
+      renderHomeStats();
+      renderFeaturedLists();
+      renderListsDirectory();
+    }
+
+    function scrollToDirectory() {
+      showScreen("home");
+      document.getElementById("lists-directory-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function showToastMessage(msg, type = "info") {
+      const container = document.getElementById("toast-container");
+      const styles = {
+        success: "bg-emerald-500/95 text-slate-950",
+        error: "bg-rose-500/95 text-white",
+        info: "bg-slate-800/95 text-white border border-white/15"
+      };
+      const el = document.createElement("div");
+      el.className = `px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold shadow-xl ${styles[type] || styles.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    function copyFollowHandle() {
+      try {
+        const temp = document.createElement("textarea");
+        temp.value = FOLLOW_LABEL;
+        temp.setAttribute("readonly", "");
+        temp.style.position = "fixed";
+        temp.style.opacity = "0";
+        document.body.appendChild(temp);
+        temp.select();
+        const ok = document.execCommand("copy");
+        document.body.removeChild(temp);
+        if (ok) {
+          showToastMessage(`تم نسخ ${FOLLOW_LABEL}`, "success");
+          return;
+        }
+      } catch (_e) {}
+      showToastMessage(FOLLOW_LABEL, "info");
+    }
+
+    function handleFollowAction(event) {
+      if (event) event.preventDefault();
+      copyFollowHandle();
+    }
+
+    function showScreen(name) {
+      document.getElementById("screen-home").classList.toggle("hidden", name !== "home");
+      document.getElementById("screen-game").classList.toggle("hidden", name !== "game");
+      if (name === "home") renderAllHome();
+    }
+
+    function dismissIntroOverlay() {
+      introDismissed = true;
+      const overlay = document.getElementById("intro-overlay");
+      if (!overlay) return;
+      overlay.style.transition = "none";
+      overlay.style.pointerEvents = "none";
+      overlay.classList.add("is-dismissed");
+      overlay.setAttribute("aria-hidden", "true");
+    }
+
+    function enterIntroSolo() {
+      dismissIntroOverlay();
+      showScreen("home");
+      scrollToDirectory();
+    }
+
+    function enterIntroOnline() {
+      dismissIntroOverlay();
+      openOnlineSection();
+    }
+
+    function openFeedbackFromIntro(kind) {
+      dismissIntroOverlay();
+      showScreen("home");
+      openFeedbackModal(kind);
+    }
+
+    function navigateTo(target) {
+      dismissIntroOverlay();
+      try {
+        if (target === "home") showScreen("home");
+        else if (target === "play") startQuickPlay();
+        else if (target === "online") openOnlineSection();
+        else if (target === "complaint" || target === "suggestion") {
+          showScreen("home");
+          openFeedbackModal(target);
+        } else if (target === "owner") openOwnerModal();
+      } catch (err) {
+        console.error("Navigation error:", err);
+        showScreen("home");
+      }
+    }
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        const overlay = document.getElementById("intro-overlay");
+        if (overlay && !introDismissed && !overlay.classList.contains("is-dismissed")) {
+          event.preventDefault();
+          dismissIntroOverlay();
+          return;
+        }
+        closeOwnerListModal();
+        closeOwnerModal();
+        closeFeedbackModal();
+        closeSummaryModal();
+        return;
+      }
+
+      const overlay = document.getElementById("intro-overlay");
+      if (!overlay || introDismissed || overlay.classList.contains("is-dismissed")) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        dismissIntroOverlay();
+      }
+    });
+
+    function startSoloMode() {
+      startQuickPlay();
+    }
+
+    function openOnlineSection() {
+      showScreen("home");
+      document.getElementById("online-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function switchOnlineTab(tab) {
+      const isRandom = tab === "random";
+      document.getElementById("online-panel-random").classList.toggle("hidden", !isRandom);
+      document.getElementById("online-panel-rooms").classList.toggle("hidden", isRandom);
+      document.getElementById("online-tab-random").className = isRandom
+        ? "px-4 py-2 rounded-xl bg-sky-400 text-slate-950 text-xs sm:text-sm font-black"
+        : "px-4 py-2 rounded-xl bg-white/10 text-slate-200 text-xs sm:text-sm font-bold";
+      document.getElementById("online-tab-rooms").className = !isRandom
+        ? "px-4 py-2 rounded-xl bg-sky-400 text-slate-950 text-xs sm:text-sm font-black"
+        : "px-4 py-2 rounded-xl bg-white/10 text-slate-200 text-xs sm:text-sm font-bold";
+    }
+
+    function pickSyncedOnlineList() {
+      const lists = getLists();
+      if (!lists.length) return null;
+      return lists[Math.floor(Math.random() * lists.length)];
+    }
+
+    function toggleRandomMatchmaking() {
+      const btn = document.getElementById("btn-toggle-matchmaking");
+      const status = document.getElementById("online-match-status");
+      const timerEl = document.getElementById("online-match-timer");
+      const startBtn = document.getElementById("btn-start-random-round");
+      const oppCard = document.getElementById("online-opponent-card");
+
+      if (onlineMatchInterval) {
+        clearInterval(onlineMatchInterval);
+        onlineMatchInterval = null;
+        onlineMatchSeconds = 0;
+        timerEl.textContent = "00s";
+        btn.textContent = "بدء البحث";
+        status.textContent = "تم إيقاف البحث العشوائي.";
+        return;
+      }
+
+      onlineMatchSeconds = 0;
+      startBtn.classList.add("hidden");
+      oppCard.classList.add("hidden");
+      btn.textContent = "إلغاء البحث";
+      status.textContent = "جاري البحث عن منافس جاهز...";
+
+      onlineMatchInterval = setInterval(() => {
+        onlineMatchSeconds += 1;
+        timerEl.textContent = `${String(onlineMatchSeconds).padStart(2, "0")}s`;
+        if (onlineMatchSeconds >= 2) {
+          clearInterval(onlineMatchInterval);
+          onlineMatchInterval = null;
+          const names = ["طارق_10", "سارة_توب", "ليث_موسوعة", "نور_العرب"];
+          const syncedList = pickSyncedOnlineList();
+          onlineRoom = { code: "RANDOM", listId: syncedList?.id || null, ready: true, chat: [] };
+          document.getElementById("online-opponent-name").textContent = names[Math.floor(Math.random() * names.length)];
+          document.getElementById("online-random-list-title").textContent = syncedList?.title || "قائمة عشوائية";
+          oppCard.classList.remove("hidden");
+          startBtn.classList.remove("hidden");
+          btn.textContent = "بحث جديد";
+          status.textContent = "تم العثور على منافس! الجولة متزامنة وجاهزة.";
+        }
+      }, 1000);
+    }
+
+    function createOnlineRoom() {
+      const syncedList = pickSyncedOnlineList();
+      const code = `R-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+      onlineRoom = { code, listId: syncedList?.id || null, ready: false, chat: [`تم إنشاء الغرفة ${code} بواسطة المضيف.`] };
+      renderOnlineRoomLobby(syncedList?.title || "");
+      showToastMessage(`تم إنشاء الغرفة ${code}`, "success");
+    }
+
+    function joinOnlineRoom() {
+      const rawCode = (document.getElementById("online-join-code")?.value || "").trim().toUpperCase();
+      const code = rawCode || `R-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+      const syncedList = pickSyncedOnlineList();
+      onlineRoom = { code, listId: syncedList?.id || null, ready: true, chat: [`انضممت إلى الغرفة ${code}.`] };
+      renderOnlineRoomLobby(syncedList?.title || "");
+      showToastMessage(`تم الانضمام إلى الغرفة ${code}`, "success");
+    }
+
+    function renderOnlineRoomLobby(listTitle = "") {
+      if (!onlineRoom) return;
+      const resolvedTitle = listTitle || getLists().find(l => l.id === onlineRoom.listId)?.title || "";
+      document.getElementById("online-room-lobby").classList.remove("hidden");
+      document.getElementById("room-code-display").textContent = onlineRoom.code;
+      document.getElementById("room-list-title").textContent = resolvedTitle;
+      document.getElementById("btn-room-ready").textContent = onlineRoom.ready ? "جاهز ✓" : "جاهز";
+      document.getElementById("room-players-status").innerHTML = `
+        <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-200 font-bold">أنت: ${onlineRoom.ready ? "جاهز" : "بانتظار"}</span>
+        <span class="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-200 font-bold">المنافس: متصل</span>
+      `;
+      document.getElementById("room-chat-log").innerHTML = onlineRoom.chat.map(line => `<div>${escapeHTML(line)}</div>`).join("");
+    }
+
+    function toggleRoomReady() {
+      if (!onlineRoom) return;
+      onlineRoom.ready = !onlineRoom.ready;
+      renderOnlineRoomLobby();
+    }
+
+    function sendRoomChat(e) {
+      e.preventDefault();
+      if (!onlineRoom) return;
+      const input = document.getElementById("room-chat-input");
+      const text = input.value.trim();
+      if (!text) return;
+      onlineRoom.chat.push(`أنت: ${text}`);
+      input.value = "";
+      renderOnlineRoomLobby();
+    }
+
+    function startOnlineRound(modeLabel) {
+      const targetId = onlineRoom?.listId || pickSyncedOnlineList()?.id;
+      if (!targetId) return showToastMessage("لا توجد قائمة متاحة للأونلاين.", "error");
+      openList(targetId);
+      const fb = document.getElementById("game-feedback");
+      if (fb) fb.textContent = `جولة أونلاين (${modeLabel}) متزامنة — ابدأ التخمين!`;
+    }
+
+    // =========================================================================
+    // 6. GAMEPLAY ENGINE
+    // =========================================================================
+    function startQuickPlay() {
+      const lists = getLists();
+      if (!lists.length) return showToastMessage("لا توجد قوائم متاحة.", "error");
+      const next = lists.find(l => (state.progress[l.id] || []).length < 10) || lists[0];
+      startGame(next.id);
+    }
+
+    function startGame(listId, opts = {}) {
+      dismissIntroOverlay();
+      const isDraft = Boolean(opts.isDraft);
+      const lists = getLists();
+      const source = isDraft ? getDrafts().find(d => d.id === listId) : (lists.find(l => l.id === listId) || lists[0]);
+      if (!source) return showToastMessage("تعذر العثور على القائمة.", "error");
+
+      const settings = getSettings();
+      const savedRanks = isDraft ? [] : (state.progress[source.id] || []);
+
+      gameState = {
+        list: JSON.parse(JSON.stringify(source)),
+        isDraft,
+        revealed: new Set(savedRanks.map(Number)),
+        history: [],
+        attemptsLeft: Number(settings.attempts) || 8,
+        hintsLeft: Number(settings.hints) || 3,
+        streak: 0,
+        score: savedRanks.length * 100,
+        finished: false
+      };
+
+      document.getElementById("game-list-title").textContent = gameState.list.title;
+      document.getElementById("game-category-badge").textContent = gameState.list.category;
+      document.getElementById("game-list-source").textContent = `المرجع: ${gameState.list.source}`;
+      document.getElementById("game-draft-badge").classList.toggle("hidden", !isDraft);
+      document.getElementById("guess-input").value = "";
+      document.getElementById("guess-input").disabled = false;
+      document.getElementById("game-feedback").textContent = "";
+      renderDidYouMean([]);
+
+      showScreen("game");
+      renderGameCards();
+      updateGameHUD();
+    }
+
+    function restartCurrentRound() {
+      if (!gameState) return;
+      if (!gameState.isDraft) {
+        delete state.progress[gameState.list.id];
+        saveJSON(STORAGE_KEYS.progress, state.progress);
+      }
+      startGame(gameState.list.id, { isDraft: gameState.isDraft });
+    }
+
+    function startNextList() {
+      if (!gameState) return showScreen("home");
+      const lists = getLists();
+      const idx = lists.findIndex(l => l.id === gameState.list.id);
+      const next = lists[(idx + 1) % lists.length];
+      if (next) startGame(next.id);
+      else showScreen("home");
+    }
+
+    function renderGameCards() {
+      const grid = document.getElementById("cards-grid");
+      grid.innerHTML = gameState.list.items.map(item => {
+        const flipped = gameState.revealed.has(item.rank);
+        const aliasesText = item.aliases?.length ? item.aliases.slice(0, 2).join(" • ") : "";
+        return `
+          <div class="flip-scene">
+            <div id="card-${item.rank}" class="flip-card ${flipped ? "is-flipped" : ""}">
+              <div class="flip-face bg-slate-900/90 border border-white/15 p-4 flex flex-col items-center justify-center text-center gap-1">
+                <span class="text-xs font-bold text-slate-400">المركز</span>
+                <span class="text-3xl font-black text-amber-300">#${item.rank}</span>
+              </div>
+              <div class="flip-face flip-back bg-gradient-to-br from-emerald-950/90 to-slate-900 border border-emerald-400/40 p-3.5 flex flex-col items-center justify-center text-center gap-1">
+                <span class="text-xs font-black text-emerald-300">#${item.rank}</span>
+                <span class="text-sm sm:text-base font-black text-white leading-tight">${escapeHTML(item.name)}</span>
+                ${aliasesText ? `<span class="text-[10px] text-emerald-200/75 line-clamp-1">${escapeHTML(aliasesText)}</span>` : ""}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function updateGameHUD() {
+      if (!gameState) return;
+      document.getElementById("game-progress").textContent = String(gameState.revealed.size);
+      document.getElementById("game-attempts-left").textContent = String(gameState.attemptsLeft);
+      document.getElementById("game-streak").textContent = String(gameState.streak);
+      document.getElementById("game-hints-left").textContent = String(gameState.hintsLeft);
+      document.getElementById("game-score").textContent = String(gameState.score);
+      document.getElementById("btn-undo").disabled = gameState.history.length === 0 || gameState.finished;
+      document.getElementById("btn-hint").disabled = gameState.hintsLeft <= 0 || gameState.revealed.size >= 10 || gameState.finished;
+    }
+
+    function persistProgressIfPublished() {
+      if (!gameState || gameState.isDraft) return;
+      state.progress[gameState.list.id] = Array.from(gameState.revealed);
+      saveJSON(STORAGE_KEYS.progress, state.progress);
+      renderHomeStats();
+    }
+
+    function handleGuessTyping() {
+      const startMs = performance.now();
+      if (!gameState || gameState.finished) {
+        recordInputLatency(startMs);
+        return;
+      }
+      if (guessDebounceTimer) clearTimeout(guessDebounceTimer);
+      guessDebounceTimer = setTimeout(() => {
+        guessDebounceTimer = null;
+        const inputEl = document.getElementById("guess-input");
+        const query = (inputEl?.value || "").trim();
+        if (query.length < 2) {
+          renderDidYouMean([]);
+          recordInputLatency(startMs);
+          return;
+        }
+        renderDidYouMean(getSpoilerFreeSuggestions(query));
+        recordInputLatency(startMs);
+      }, 105);
+    }
+
+    function handleGuessSubmit(e) {
+      e.preventDefault();
+      if (!gameState || gameState.finished) return;
+      if (guessDebounceTimer) {
+        clearTimeout(guessDebounceTimer);
+        guessDebounceTimer = null;
+      }
+      const input = document.getElementById("guess-input");
+      const box = document.getElementById("guess-input-box");
+      const feedback = document.getElementById("game-feedback");
+      const guess = input.value.trim();
+      if (!guess) return;
+
+      const matched = gameState.list.items.find(it => !gameState.revealed.has(it.rank) && matchGuess(guess, it));
+      if (matched) {
+        gameState.revealed.add(matched.rank);
+        gameState.history.push(matched.rank);
+        gameState.streak += 1;
+        gameState.score += 100 + Math.min(50, (gameState.streak - 1) * 15);
+        input.value = "";
+        renderDidYouMean([]);
+        const cardEl = document.getElementById(`card-${matched.rank}`);
+        if (cardEl) cardEl.classList.add("is-flipped");
+        feedback.className = "min-h-[24px] text-xs sm:text-sm font-bold text-emerald-300 px-1";
+        feedback.textContent = `إجابة صحيحة! تم كشف المركز #${matched.rank}: ${matched.name}`;
+        playTone("win");
+        persistProgressIfPublished();
+        updateGameHUD();
+        if (gameState.revealed.size >= 10) finishRound(true);
+      } else {
+        const alreadyRevealed = gameState.list.items.find(it => gameState.revealed.has(it.rank) && matchGuess(guess, it));
+        const suggestions = getSpoilerFreeSuggestions(guess);
+        input.value = "";
+        gameState.streak = 0;
+        box.classList.remove("shake-wrong");
+        void box.offsetWidth;
+        box.classList.add("shake-wrong");
+        if (alreadyRevealed) {
+          feedback.className = "min-h-[24px] text-xs sm:text-sm font-bold text-amber-300 px-1";
+          feedback.textContent = `المركز #${alreadyRevealed.rank} مكشوف بالفعل — تم خصم محاولة.`;
+        } else {
+          feedback.className = "min-h-[24px] text-xs sm:text-sm font-bold text-rose-300 px-1";
+          feedback.textContent = "إجابة غير صحيحة — تم خصم محاولة.";
+        }
+        gameState.attemptsLeft = Math.max(0, gameState.attemptsLeft - 1);
+        playTone("wrong");
+        renderDidYouMean(suggestions);
+        updateGameHUD();
+        if (gameState.attemptsLeft <= 0) finishRound(false);
+      }
+    }
+
+    function useHint() {
+      if (!gameState || gameState.finished || gameState.hintsLeft <= 0) return;
+      const target = gameState.list.items.find(it => !gameState.revealed.has(it.rank));
+      if (!target) return;
+      gameState.hintsLeft -= 1;
+      gameState.streak = 0;
+      gameState.revealed.add(target.rank);
+      gameState.history.push(target.rank);
+      document.getElementById(`card-${target.rank}`)?.classList.add("is-flipped");
+      document.getElementById("game-feedback").textContent = `تلميح: تم كشف المركز #${target.rank} (${target.name}).`;
+      persistProgressIfPublished();
+      updateGameHUD();
+      if (gameState.revealed.size >= 10) finishRound(true);
+    }
+
+    function undoLastReveal() {
+      if (!gameState || gameState.finished || !gameState.history.length) return;
+      const lastRank = gameState.history.pop();
+      gameState.revealed.delete(lastRank);
+      gameState.streak = 0;
+      gameState.score = Math.max(0, gameState.score - 100);
+      document.getElementById(`card-${lastRank}`)?.classList.remove("is-flipped");
+      document.getElementById("game-feedback").textContent = `تم التراجع عن كشف المركز #${lastRank}.`;
+      persistProgressIfPublished();
+      updateGameHUD();
+    }
+
+    function finishRound(won) {
+      gameState.finished = true;
+      document.getElementById("guess-input").disabled = true;
+      document.getElementById("summary-badge").textContent = won ? "أحسنت! اكتملت القائمة" : "انتهت المحاولات";
+      document.getElementById("summary-title").textContent = gameState.list.title;
+      document.getElementById("summary-subtitle").textContent = won
+        ? "كشفت جميع المراكز العشرة بنجاح."
+        : "يمكنك إعادة الجولة أو الانتقال إلى القائمة التالية.";
+      document.getElementById("summary-revealed").textContent = `${gameState.revealed.size}/10`;
+      document.getElementById("summary-score").textContent = String(gameState.score);
+      const maxHints = Number(getSettings().hints) || 3;
+      document.getElementById("summary-hints").textContent = String(Math.max(0, maxHints - gameState.hintsLeft));
+      document.getElementById("summary-modal").classList.remove("hidden");
+    }
+
+    function closeSummaryModal() {
+      document.getElementById("summary-modal").classList.add("hidden");
+    }
+
+    // =========================================================================
+    // 7. FEEDBACK ROUTING TO OWNER INBOX
+    // =========================================================================
+    function openFeedbackModal(type) {
+      const settings = getSettings();
+      if (type === "complaint" && !settings.allowComplaints) {
+        return showToastMessage("صندوق الشكاوى معطل حالياً من إعدادات المالك.", "error");
+      }
+      if (type === "suggestion" && !settings.allowSuggestions) {
+        return showToastMessage("صندوق الاقتراحات معطل حالياً من إعدادات المالك.", "error");
+      }
+      document.getElementById("feedback-type").value = type;
+      document.getElementById("feedback-modal-title").textContent = type === "complaint" ? "إرسال شكوى للمالك" : "إرسال اقتراح للمالك";
+      document.getElementById("feedback-category").value = type === "complaint" ? "خطأ في إجابة أو ترتيب" : "اقتراح قائمة توب 10 جديدة";
+      document.getElementById("feedback-modal").classList.remove("hidden");
+    }
+
+    function closeFeedbackModal() {
+      document.getElementById("feedback-modal").classList.add("hidden");
+    }
+
+    function submitFeedback(e) {
+      e.preventDefault();
+      const type = document.getElementById("feedback-type").value;
+      const entry = {
+        id: `${type}-${Date.now()}`,
+        category: document.getElementById("feedback-category").value,
+        listName: document.getElementById("feedback-list-name").value.trim(),
+        message: document.getElementById("feedback-message").value.trim(),
+        status: "جديد",
+        createdAt: new Date().toLocaleString("ar-EG")
+      };
+      if (!entry.message) return;
+
+      if (type === "complaint") {
+        state.complaints.unshift(entry);
+        saveJSON(STORAGE_KEYS.complaints, state.complaints);
+      } else {
+        state.suggestions.unshift(entry);
+        saveJSON(STORAGE_KEYS.suggestions, state.suggestions);
+      }
+
+      document.getElementById("feedback-list-name").value = "";
+      document.getElementById("feedback-message").value = "";
+      closeFeedbackModal();
+      renderStatusBar();
+      showToastMessage("تم إرسال رسالتك إلى صندوق وارد المالك.", "success");
+    }
+
+    // =========================================================================
+    // 8. OWNER MODE (PASSWORD ONLY) + STAGING DRAFTS + INBOX
+    // =========================================================================
+    function normalizeOwnerPassword(raw) {
+      return String(raw ?? "")
+        .trim()
+        .replace(/[\u2012\u2013\u2014\u2015\u2212]/g, "-")
+        .replace(/--+/g, "-");
+    }
+
+    function isOwnerAuthenticated() {
+      if (ownerSessionFallback) return true;
+      try {
+        return loadJSON(STORAGE_KEYS.ownerAuth, false) === true;
+      } catch (_e) {
+        return false;
+      }
+    }
+
+    function setOwnerLoginStatus(message, isError = false) {
+      const el = document.getElementById("owner-login-status");
+      if (!el) return;
+      el.textContent = message;
+      el.className = `rounded-xl px-3 py-2 text-xs font-bold text-center ${
+        isError
+          ? "bg-rose-500/15 border border-rose-400/35 text-rose-200"
+          : "bg-emerald-500/15 border border-emerald-400/35 text-emerald-200"
+      }`;
+      el.classList.remove("hidden");
+    }
+
+    function openOwnerModal() {
+      const modal = document.getElementById("owner-modal");
+      if (modal) modal.classList.remove("hidden");
+      const statusEl = document.getElementById("owner-login-status");
+      if (statusEl) statusEl.classList.add("hidden");
+      syncOwnerViews();
+    }
+
+    function closeOwnerModal() {
+      const modal = document.getElementById("owner-modal");
+      if (modal) modal.classList.add("hidden");
+    }
+
+    function syncOwnerViews() {
+      const authed = isOwnerAuthenticated();
+      document.getElementById("owner-login-view")?.classList.toggle("hidden", authed);
+      document.getElementById("owner-dashboard-view")?.classList.toggle("hidden", !authed);
+      document.getElementById("owner-logout-btn")?.classList.toggle("hidden", !authed);
+      syncQuickTestVisibility();
+      renderStatusBar();
+      if (authed) renderOwnerTab();
+    }
+
+    function handleOwnerLogin(e) {
+      if (e && typeof e.preventDefault === "function") e.preventDefault();
+      const input = document.getElementById("owner-pass-input");
+      const rawVal = input ? input.value : "";
+      const savedPass = loadJSON(STORAGE_KEYS.ownerPass, OWNER_DEFAULT_PASS);
+
+      const exactMatch = rawVal === savedPass || rawVal === OWNER_DEFAULT_PASS;
+      const normInput = normalizeOwnerPassword(rawVal);
+      const normSaved = normalizeOwnerPassword(savedPass);
+      const normDefault = normalizeOwnerPassword(OWNER_DEFAULT_PASS);
+      const normalizedMatch = Boolean(normInput) && (normInput === normSaved || normInput === normDefault);
+
+      if (exactMatch || normalizedMatch) {
+        ownerSessionFallback = true;
+        saveJSON(STORAGE_KEYS.ownerAuth, true);
+        if (input) input.value = "";
+        setOwnerLoginStatus("تم التحقق بنجاح — جاري فتح لوحة المالك...", false);
+        showToastMessage("تم تسجيل الدخول إلى وضع المالك.", "success");
+        syncOwnerViews();
+      } else {
+        setOwnerLoginStatus("كلمة السر غير صحيحة. تحقق من الأحرف والرموز وحاول مرة أخرى.", true);
+        showToastMessage("كلمة السر غير صحيحة.", "error");
+      }
+    }
+
+    function logoutOwner() {
+      ownerSessionFallback = false;
+      saveJSON(STORAGE_KEYS.ownerAuth, false);
+      const statusEl = document.getElementById("owner-login-status");
+      if (statusEl) statusEl.classList.add("hidden");
+      syncOwnerViews();
+    }
+
+    function switchOwnerTab(tab) {
+      currentOwnerTab = tab;
+      document.querySelectorAll(".owner-tab-btn").forEach(btn => {
+        const active = btn.dataset.ownerTab === tab;
+        btn.className = `owner-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm transition ${active ? "bg-amber-400 text-slate-950 font-black" : "bg-white/10 text-slate-200 font-bold"}`;
+      });
+      renderOwnerTab();
+    }
+
+    function renderOwnerTab() {
+      const box = document.getElementById("owner-tab-content");
+      renderStatusBar();
+
+      if (currentOwnerTab === "lists") {
+        const lists = getLists();
+        box.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h4 class="text-base font-black text-white">القوائم المنشورة (${lists.length})</h4>
+            <button type="button" onclick="openOwnerListEditor(null, 'published')" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black">+ إضافة قائمة منشورة</button>
+          </div>
+          <div class="space-y-2 max-h-[55vh] overflow-y-auto">
+            ${lists.map((l, idx) => `
+              <div class="p-3 rounded-2xl bg-slate-950/75 border border-white/10 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="text-xs font-black text-amber-300">#${idx + 1}</span>
+                  <span class="font-bold text-white mx-1">${escapeHTML(l.title)}</span>
+                  <span class="text-xs text-slate-400">(${escapeHTML(l.category)})</span>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" onclick="movePublishedList('${escapeAttr(l.id)}', -1)" class="px-2 py-1 rounded-lg bg-white/10 text-xs">↑</button>
+                  <button type="button" onclick="movePublishedList('${escapeAttr(l.id)}', 1)" class="px-2 py-1 rounded-lg bg-white/10 text-xs">↓</button>
+                  <button type="button" onclick="openOwnerListEditor('${escapeAttr(l.id)}', 'published')" class="px-2.5 py-1 rounded-lg bg-amber-400/20 text-amber-200 text-xs font-bold">تعديل</button>
+                  <button type="button" onclick="duplicatePublishedList('${escapeAttr(l.id)}')" class="px-2.5 py-1 rounded-lg bg-white/10 text-xs font-bold">نسخ</button>
+                  <button type="button" onclick="demoteListToDraft('${escapeAttr(l.id)}')" class="px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-200 text-xs font-bold">نقل للمسودات</button>
+                  <button type="button" onclick="deletePublishedList('${escapeAttr(l.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-200 text-xs font-bold">حذف</button>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      } else if (currentOwnerTab === "drafts") {
+        const drafts = getDrafts();
+        box.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="text-base font-black text-amber-300">المسودات / قيد الاختبار (${drafts.length})</h4>
+              <p class="text-xs text-slate-400">أنشئ قائمة واختبرها باللعب قبل نشرها للعامة.</p>
+            </div>
+            <button type="button" onclick="openOwnerListEditor(null, 'draft')" class="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-black">+ إنشاء مسودة جديدة</button>
+          </div>
+          <div class="space-y-2 max-h-[55vh] overflow-y-auto">
+            ${drafts.length ? drafts.map((d, idx) => `
+              <div class="p-3 rounded-2xl bg-slate-950/75 border border-amber-400/25 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="text-xs font-black text-amber-300">#${idx + 1}</span>
+                  <span class="font-bold text-white mx-1">${escapeHTML(d.title)}</span>
+                  <span class="text-xs text-slate-400">(${escapeHTML(d.category)})</span>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" onclick="closeOwnerModal(); startGame('${escapeAttr(d.id)}', { isDraft: true });" class="px-3 py-1 rounded-lg bg-sky-400 text-slate-950 text-xs font-black">اختبار المسودة</button>
+                  <button type="button" onclick="publishDraftList('${escapeAttr(d.id)}')" class="px-3 py-1 rounded-lg bg-emerald-400 text-slate-950 text-xs font-black">نشر القائمة</button>
+                  <button type="button" onclick="openOwnerListEditor('${escapeAttr(d.id)}', 'draft')" class="px-2.5 py-1 rounded-lg bg-amber-400/20 text-amber-200 text-xs font-bold">تعديل</button>
+                  <button type="button" onclick="deleteDraftList('${escapeAttr(d.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-200 text-xs font-bold">حذف</button>
+                </div>
+              </div>
+            `).join("") : `<div class="p-6 rounded-2xl bg-slate-950/60 border border-white/10 text-center text-xs text-slate-400">لا توجد مسودات حالياً.</div>`}
+          </div>
+        `;
+      } else if (currentOwnerTab === "inbox") {
+        const all = [
+          ...state.complaints.map(m => ({ ...m, kind: "complaint" })),
+          ...state.suggestions.map(m => ({ ...m, kind: "suggestion" }))
+        ];
+        box.innerHTML = `
+          <h4 class="text-base font-black text-white">صندوق الوارد (${all.length})</h4>
+          <div class="space-y-2.5 max-h-[55vh] overflow-y-auto">
+            ${all.length ? all.map(m => `
+              <div class="p-3.5 rounded-2xl bg-slate-950/75 border border-white/10 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 text-xs">
+                    <span class="px-2 py-0.5 rounded-full font-bold ${m.kind === "complaint" ? "bg-rose-500/20 text-rose-200" : "bg-sky-500/20 text-sky-200"}">${m.kind === "complaint" ? "شكوى" : "اقتراح"}</span>
+                    <span class="text-slate-300 font-bold">${escapeHTML(m.category)}</span>
+                    ${m.listName ? `<span class="text-amber-300">• ${escapeHTML(m.listName)}</span>` : ""}
+                  </div>
+                  <span class="text-[11px] text-slate-500">${escapeHTML(m.createdAt || "")}</span>
+                </div>
+                <p class="text-sm text-white">${escapeHTML(m.message)}</p>
+                <div class="flex flex-wrap items-center gap-2">
+                  <select onchange="updateInboxStatus('${escapeAttr(m.kind)}', '${escapeAttr(m.id)}', this.value)" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-white/15 text-xs text-white">
+                    <option value="جديد" ${m.status === "جديد" ? "selected" : ""}>جديد</option>
+                    <option value="قيد المراجعة" ${m.status === "قيد المراجعة" ? "selected" : ""}>قيد المراجعة</option>
+                    <option value="تمت المعالجة" ${m.status === "تمت المعالجة" ? "selected" : ""}>تمت المعالجة</option>
+                  </select>
+                  ${m.kind === "suggestion" ? `<button type="button" onclick="convertSuggestionToDraft('${escapeAttr(m.id)}')" class="px-3 py-1 rounded-lg bg-amber-400 text-slate-950 text-xs font-black">تحويل إلى مسودة</button>` : ""}
+                  <button type="button" onclick="deleteInboxMessage('${escapeAttr(m.kind)}', '${escapeAttr(m.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-200 text-xs font-bold">حذف</button>
+                </div>
+              </div>
+            `).join("") : `<div class="p-6 rounded-2xl bg-slate-950/60 border border-white/10 text-center text-xs text-slate-400">صندوق الوارد فارغ.</div>`}
+          </div>
+        `;
+      } else if (currentOwnerTab === "settings") {
+        const s = getSettings();
+        box.innerHTML = `
+          <form onsubmit="saveOwnerSettings(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">عدد المحاولات</label>
+              <input id="set-attempts" type="number" min="1" max="20" value="${s.attempts}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/15 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">عدد التلميحات</label>
+              <input id="set-hints" type="number" min="0" max="10" value="${s.hints}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/15 text-sm text-white" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs text-slate-400 mb-1">رابط مزامنة اختياري (Webhook URL)</label>
+              <input id="set-webhook" type="url" value="${escapeAttr(s.webhookUrl || "")}" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/15 text-sm text-white" />
+            </div>
+            <label class="flex items-center gap-2 text-sm text-slate-200">
+              <input id="set-sound" type="checkbox" ${s.sound ? "checked" : ""} /> تفعيل الأصوات
+            </label>
+            <label class="flex items-center gap-2 text-sm text-slate-200">
+              <input id="set-complaints" type="checkbox" ${s.allowComplaints ? "checked" : ""} /> السماح بصندوق الشكاوى
+            </label>
+            <label class="flex items-center gap-2 text-sm text-slate-200">
+              <input id="set-suggestions" type="checkbox" ${s.allowSuggestions ? "checked" : ""} /> السماح بصندوق الاقتراحات
+            </label>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">تغيير كلمة سر المالك (اختياري)</label>
+              <input id="set-new-pass" type="password" placeholder="اتركه فارغاً للإبقاء على الحالية" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/15 text-sm text-white" />
+            </div>
+            <div class="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 pt-2">
+              <button type="button" onclick="resetDefaults()" class="px-4 py-2 rounded-xl bg-rose-500/20 border border-rose-400/30 text-rose-200 text-xs font-bold">استعادة الافتراضي بالكامل</button>
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-sm font-black">حفظ الإعدادات</button>
+            </div>
+          </form>
+        `;
+      }
+    }
+
+    function movePublishedList(id, delta) {
+      const lists = [...getLists()];
+      const idx = lists.findIndex(l => l.id === id);
+      const target = idx + delta;
+      if (idx === -1 || target < 0 || target >= lists.length) return;
+      const [moved] = lists.splice(idx, 1);
+      lists.splice(target, 0, moved);
+      saveLists(lists);
+      renderOwnerTab();
+    }
+
+    function duplicatePublishedList(id) {
+      const lists = [...getLists()];
+      const orig = lists.find(l => l.id === id);
+      if (!orig) return;
+      const copy = JSON.parse(JSON.stringify(orig));
+      copy.id = `copy-${Date.now()}`;
+      copy.title = `${orig.title} (نسخة)`;
+      lists.unshift(copy);
+      saveLists(lists);
+      renderOwnerTab();
+      showToastMessage("تم نسخ القائمة.", "success");
+    }
+
+    function deletePublishedList(id) {
+      state.deletedIds.add(id);
+      saveJSON(STORAGE_KEYS.deletedIds, Array.from(state.deletedIds));
+      saveLists(getLists().filter(l => l.id !== id));
+      renderOwnerTab();
+      showToastMessage("تم حذف القائمة.", "info");
+    }
+
+    function demoteListToDraft(id) {
+      const lists = getLists();
+      const target = lists.find(l => l.id === id);
+      if (!target) return;
+      saveLists(lists.filter(l => l.id !== id));
+      saveDrafts([target, ...getDrafts()]);
+      renderOwnerTab();
+      showToastMessage("تم نقل القائمة إلى المسودات.", "success");
+    }
+
+    function publishDraftList(id) {
+      const drafts = getDrafts();
+      const target = drafts.find(d => d.id === id);
+      if (!target) return;
+      saveDrafts(drafts.filter(d => d.id !== id));
+      saveLists([target, ...getLists()]);
+      renderOwnerTab();
+      showToastMessage("تم نشر المسودة وأصبحت متاحة في اللعبة.", "success");
+    }
+
+    function deleteDraftList(id) {
+      saveDrafts(getDrafts().filter(d => d.id !== id));
+      renderOwnerTab();
+      showToastMessage("تم حذف المسودة.", "info");
+    }
+
+    function updateInboxStatus(kind, id, status) {
+      const arr = kind === "complaint" ? state.complaints : state.suggestions;
+      const item = arr.find(m => m.id === id);
+      if (item) {
+        item.status = status;
+        saveJSON(kind === "complaint" ? STORAGE_KEYS.complaints : STORAGE_KEYS.suggestions, arr);
+        renderStatusBar();
+      }
+    }
+
+    function deleteInboxMessage(kind, id) {
+      if (kind === "complaint") {
+        state.complaints = state.complaints.filter(m => m.id !== id);
+        saveJSON(STORAGE_KEYS.complaints, state.complaints);
+      } else {
+        state.suggestions = state.suggestions.filter(m => m.id !== id);
+        saveJSON(STORAGE_KEYS.suggestions, state.suggestions);
+      }
+      renderOwnerTab();
+    }
+
+    function convertSuggestionToDraft(id) {
+      const s = state.suggestions.find(m => m.id === id);
+      if (!s) return;
+      saveDrafts([{
+        id: `draft-${Date.now()}`,
+        title: s.listName || `اقتراح: ${s.message.slice(0, 30)}`,
+        category: "قوائم متنوعة",
+        source: "Player Suggestion",
+        items: normalizeListItems([])
+      }, ...getDrafts()]);
+      switchOwnerTab("drafts");
+      showToastMessage("تم تحويل الاقتراح إلى مسودة قيد الاختبار.", "success");
+    }
+
+    function saveOwnerSettings(e) {
+      e.preventDefault();
+      state.settings = {
+        attempts: Math.max(1, Math.min(20, Number(document.getElementById("set-attempts").value) || 8)),
+        hints: Math.max(0, Math.min(10, Number(document.getElementById("set-hints").value) || 3)),
+        webhookUrl: document.getElementById("set-webhook").value.trim(),
+        sound: document.getElementById("set-sound").checked,
+        allowComplaints: document.getElementById("set-complaints").checked,
+        allowSuggestions: document.getElementById("set-suggestions").checked
+      };
+      saveJSON(STORAGE_KEYS.settings, state.settings);
+
+      const newPass = document.getElementById("set-new-pass").value;
+      if (newPass && newPass.trim().length >= 4) {
+        saveJSON(STORAGE_KEYS.ownerPass, newPass.trim());
+      }
+      showToastMessage("تم حفظ الإعدادات.", "success");
+    }
+
+    function resetDefaults() {
+      Object.values(STORAGE_KEYS).forEach(k => {
+        if (k !== STORAGE_KEYS.ownerAuth) {
+          try { localStorage.removeItem(k); } catch (_e) {}
+          MEMORY_STORE.delete(k);
+        }
+      });
+      repairLists(true);
+      renderOwnerTab();
+    }
+
+    function openOwnerListEditor(id, target) {
+      const isDraft = target === "draft";
+      const pool = isDraft ? getDrafts() : getLists();
+      const existing = id ? pool.find(x => x.id === id) : null;
+
+      document.getElementById("edit-list-id").value = existing ? existing.id : "";
+      document.getElementById("edit-list-target").value = target;
+      document.getElementById("owner-list-modal-title").textContent = existing
+        ? (isDraft ? "تعديل مسودة" : "تعديل قائمة منشورة")
+        : (isDraft ? "إنشاء مسودة جديدة" : "إضافة قائمة منشورة");
+
+      const catSel = document.getElementById("edit-list-category");
+      catSel.innerHTML = CATEGORIES.map(c => `<option value="${escapeAttr(c)}">${escapeHTML(c)}</option>`).join("");
+      catSel.value = existing?.category || "قوائم متنوعة";
+
+      document.getElementById("edit-list-title").value = existing?.title || "";
+      document.getElementById("edit-list-source").value = existing?.source || "Owner Custom";
+      document.getElementById("edit-bulk-paste").value = "";
+
+      const items = normalizeListItems(existing?.items || []);
+      document.getElementById("edit-items-container").innerHTML = items.map(it => `
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-slate-950/60 p-2 rounded-xl border border-white/10">
+          <span class="sm:col-span-1 text-center text-xs font-black text-amber-300">#${it.rank}</span>
+          <input data-rank-name="${it.rank}" type="text" value="${escapeAttr(it.name)}" placeholder="الاسم الأساسي" class="sm:col-span-6 px-3 py-1.5 rounded-lg bg-slate-900 border border-white/10 text-xs text-white" />
+          <input data-rank-aliases="${it.rank}" type="text" value="${escapeAttr((it.aliases || []).join(", "))}" placeholder="مرادفات مفصولة بفاصلة" class="sm:col-span-5 px-3 py-1.5 rounded-lg bg-slate-900 border border-white/10 text-xs text-white" />
+        </div>
+      `).join("");
+
+      document.getElementById("owner-list-modal").classList.remove("hidden");
+    }
+
+    function closeOwnerListModal() {
+      document.getElementById("owner-list-modal").classList.add("hidden");
+    }
+
+    function applyBulkPasteItems() {
+      const lines = document.getElementById("edit-bulk-paste").value
+        .split(/\r?\n/)
+        .map(l => l.replace(/^\s*\d+[\).\-\s]+/, "").trim())
+        .filter(Boolean);
+      for (let i = 0; i < 10 && i < lines.length; i++) {
+        const inp = document.querySelector(`[data-rank-name="${i + 1}"]`);
+        if (inp) inp.value = lines[i];
+      }
+      showToastMessage("تم تطبيق العناصر الملصقة.", "info");
+    }
+
+    function saveOwnerListForm(e) {
+      e.preventDefault();
+      const idInput = document.getElementById("edit-list-id").value;
+      const target = document.getElementById("edit-list-target").value;
+      const isDraft = target === "draft";
+
+      const items = Array.from({ length: 10 }, (_, i) => {
+        const rank = i + 1;
+        const name = (document.querySelector(`[data-rank-name="${rank}"]`)?.value || `عنصر ${rank}`).trim();
+        const aliases = (document.querySelector(`[data-rank-aliases="${rank}"]`)?.value || "")
+          .split(",")
+          .map(s => s.trim())
+          .filter(Boolean);
+        return { rank, name, aliases };
+      });
+
+      const listObj = {
+        id: idInput || `${isDraft ? "draft" : "custom"}-${Date.now()}`,
+        title: document.getElementById("edit-list-title").value.trim(),
+        category: document.getElementById("edit-list-category").value,
+        source: document.getElementById("edit-list-source").value.trim() || "Owner Custom",
+        items
+      };
+
+      if (isDraft) {
+        const drafts = [...getDrafts()];
+        const idx = drafts.findIndex(d => d.id === listObj.id);
+        if (idx >= 0) drafts[idx] = listObj;
+        else drafts.unshift(listObj);
+        saveDrafts(drafts);
+      } else {
+        const lists = [...getLists()];
+        const idx = lists.findIndex(l => l.id === listObj.id);
+        if (idx >= 0) lists[idx] = listObj;
+        else lists.unshift(listObj);
+        saveLists(lists);
+      }
+
+      closeOwnerListModal();
+      renderOwnerTab();
+      showToastMessage(isDraft ? "تم حفظ المسودة." : "تم حفظ القائمة المنشورة.", "success");
+    }
+
+    // =========================================================================
+    // 9. STARTUP SELF-CHECK, TEST HARNESS & INITIALIZATION
+    // =========================================================================
+    function isTestParamEnabled() {
+      try {
+        const params = new URLSearchParams(window.location.search || "");
+        return params.get("test") === "1";
+      } catch (_e) {
+        return false;
+      }
+    }
+
+    function syncQuickTestVisibility() {
+      const drawer = document.getElementById("owner-quick-test-drawer");
+      if (!drawer) return;
+      const show = isOwnerAuthenticated() || isTestParamEnabled();
+      drawer.classList.toggle("hidden", !show);
+      if (show) startFpsSampler();
+      else stopFpsSampler();
+    }
+
+    function startFpsSampler() {
+      if (fpsRafId !== null) return;
+      let frames = 0;
+      let lastTime = performance.now();
+      const tick = (now) => {
+        frames += 1;
+        const elapsed = now - lastTime;
+        if (elapsed >= 600) {
+          perfMetrics.fps = Math.max(1, Math.min(240, Math.round((frames * 1000) / elapsed)));
+          const badge = document.getElementById("owner-fps-badge");
+          if (badge) badge.textContent = `${perfMetrics.fps} FPS`;
+          frames = 0;
+          lastTime = now;
+        }
+        fpsRafId = requestAnimationFrame(tick);
+      };
+      fpsRafId = requestAnimationFrame(tick);
+    }
+
+    function stopFpsSampler() {
+      if (fpsRafId === null) return;
+      cancelAnimationFrame(fpsRafId);
+      fpsRafId = null;
+    }
+
+    function toggleQuickTestDrawer() {
+      const body = document.getElementById("owner-quick-test-body");
+      if (!body) return;
+      body.classList.toggle("hidden");
+    }
+
+    function setQuickTestOutput(lines) {
+      const el = document.getElementById("quick-test-results");
+      if (!el) return;
+      el.textContent = Array.isArray(lines) ? lines.join("\n") : String(lines ?? "");
+    }
+
+    function testGuess(listId, guess) {
+      const lists = getLists();
+      const targetList = lists.find(l => l.id === listId) || lists[0];
+      if (!targetList) return { ok: false, matchedRank: null, matchedName: null, reason: "no_list" };
+      const item = (targetList.items || []).find(it => matchGuess(guess, it));
+      if (!item) {
+        return {
+          ok: false,
+          listId: targetList.id,
+          guess,
+          suggestions: getSpoilerFreeSuggestions(guess)
+        };
+      }
+      return {
+        ok: true,
+        listId: targetList.id,
+        guess,
+        matchedRank: item.rank,
+        matchedName: item.name
+      };
+    }
+
+    function jumpToSampleTestList() {
+      dismissIntroOverlay();
+      closeOwnerModal();
+      const lists = getLists();
+      const sample = lists.find(l => l.id === "films-all-time") || lists[0];
+      if (sample) openList(sample.id);
+    }
+
+    function runQuickGuessCheck() {
+      const inp = document.getElementById("quick-test-guess-input");
+      const guess = (inp?.value || "ذا قود فاذر").trim();
+      const gf = testGuess("films-all-time", guess);
+      const bb = testGuess("series-all-time", "بريكنق باد");
+      setQuickTestOutput([
+        `guess("${guess}") -> ${gf.ok ? `PASS (#${gf.matchedRank} ${gf.matchedName})` : "FAIL"}`,
+        `guess("بريكنق باد") -> ${bb.ok ? `PASS (#${bb.matchedRank} ${bb.matchedName})` : "FAIL"}`
+      ]);
+    }
+
+    function runQuickTestSuite() {
+      const ok = runStartupSelfCheck();
+      const gf = testGuess("films-all-time", "ذا قود فاذر");
+      const bb = testGuess("series-all-time", "بريكنق باد");
+      const aot = testGuess("anime-all-time", "اتاك اون تايتن");
+      const lines = [
+        `selfCheck: ${ok ? "PASS" : "FAIL"} | lists=${listCount()} | items=${itemCount()}`,
+        `godfather("ذا قود فاذر"): ${gf.ok ? `PASS (#${gf.matchedRank})` : "FAIL"}`,
+        `breakingBad("بريكنق باد"): ${bb.ok ? `PASS (#${bb.matchedRank})` : "FAIL"}`,
+        `aot("اتاك اون تايتن"): ${aot.ok ? `PASS (#${aot.matchedRank})` : "FAIL"}`
+      ];
+      setQuickTestOutput(lines);
+      return { ok, gf, bb, aot };
+    }
+
+    function installTestHelper() {
+      window.__TOP10_TEST__ = {
+        getState: () => ({
+          activeCategory: state.activeCategory,
+          introDismissed,
+          ownerAuthed: isOwnerAuthenticated(),
+          listsCount: listCount(),
+          itemsCount: itemCount(),
+          draftsCount: getDrafts().length,
+          inboxUnread: computeStats().unreadInbox,
+          currentGameId: gameState?.list?.id || null,
+          lastInputLatencyMs: perfMetrics.lastInputLatencyMs,
+          perf: { ...perfMetrics, cachedLists: LIST_ALIAS_CACHE.size }
+        }),
+        clearInputLag: () => clearInputLag(),
+        openSolo: () => {
+          dismissIntroOverlay();
+          startSoloMode();
+        },
+        openOnline: () => {
+          dismissIntroOverlay();
+          openOnlineSection();
+        },
+        openList: (listId, opts = {}) => openList(listId, opts),
+        rebuildLists: () => {
+          state.deletedIds.clear();
+          saveJSON(STORAGE_KEYS.deletedIds, []);
+          saveJSON(STORAGE_KEYS.lists, JSON.parse(JSON.stringify(RAW_55_LISTS)));
+          const rebuilt = repairAndNormalizeState();
+          renderAllHome();
+          return rebuilt.length;
+        },
+        dismissIntro: () => dismissIntroOverlay(),
+        runSelfCheck: () => runStartupSelfCheck(),
+        testGuess: (listId, guess) => testGuess(listId, guess),
+        openOwner: () => {
+          dismissIntroOverlay();
+          openOwnerModal();
+          syncQuickTestVisibility();
+        },
+        listCount: () => getLists().length,
+        itemCount: () => getLists().reduce((sum, l) => sum + (Array.isArray(l.items) ? l.items.length : 0), 0),
+        runSuite: () => runQuickTestSuite()
+      };
+    }
+
+    function runStartupSelfCheck() {
+      const lists = getLists();
+      if (lists.length !== 55) {
+        const banner = document.getElementById("diagnostic-banner");
+        const text = document.getElementById("diagnostic-text");
+        if (banner && text) {
+          text.textContent = `تنبيه الفحص التلقائي: القوائم ${lists.length}/55.`;
+          banner.classList.remove("hidden");
+        }
+        return false;
+      }
+
+      const ids = new Set();
+      let duplicateIds = 0;
+      let badRankLists = 0;
+      let emptyTitleLists = 0;
+      let totalItems = 0;
+
+      for (let i = 0; i < lists.length; i++) {
+        const l = lists[i];
+        if (!l || !String(l.title || "").trim()) emptyTitleLists += 1;
+        if (ids.has(l.id)) duplicateIds += 1;
+        ids.add(l.id);
+        const items = Array.isArray(l.items) ? l.items : [];
+        totalItems += items.length;
+        if (items.length !== 10 || items[0]?.rank !== 1 || items[9]?.rank !== 10) badRankLists += 1;
+      }
+
+      const ok = totalItems === 550 && duplicateIds === 0 && badRankLists === 0 && emptyTitleLists === 0;
+      if (!ok) {
+        const banner = document.getElementById("diagnostic-banner");
+        const text = document.getElementById("diagnostic-text");
+        if (banner && text) {
+          text.textContent = `تنبيه الفحص التلقائي: القوائم ${lists.length}/55، العناصر ${totalItems}/550، تكرار ${duplicateIds}.`;
+          banner.classList.remove("hidden");
+        }
+      }
+      return ok;
+    }
+
+    function listCount() {
+      return getLists().length;
+    }
+
+    function itemCount() {
+      return getLists().reduce((sum, l) => sum + (Array.isArray(l.items) ? l.items.length : 0), 0);
+    }
+
+    function bootApp() {
+      try {
+        installTestHelper();
+      } catch (_e) {}
+
+      try {
+        repairAndNormalizeState();
+      } catch (err) {
+        console.error("State repair error:", err);
+      }
+
+      try {
+        renderAllHome();
+        syncQuickTestVisibility();
+      } catch (err) {
+        console.error("Home render error:", err);
+      }
+
+      try {
+        runStartupSelfCheck();
+      } catch (err) {
+        console.error("Self-check error:", err);
+      }
+
+      try {
+        const loginForm = document.getElementById("owner-login-form");
+        if (loginForm && !loginForm.dataset.bound) {
+          loginForm.dataset.bound = "1";
+          loginForm.addEventListener("submit", handleOwnerLogin);
+        }
+      } catch (err) {
+        console.error("Login bind error:", err);
+      }
+    }
+
+    bootApp();
+
+    document.addEventListener("DOMContentLoaded", () => {
+      bootApp();
+    });
+  </script>
+</body>
+</html>
